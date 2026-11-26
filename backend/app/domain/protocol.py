@@ -1,6 +1,7 @@
 from app.agents.definitions import AGENTS
 from app.domain.engineering_inputs import validate_inputs
 from app.domain.formalization import Formalization
+from app.domain.function_allocation import reset_scope, validate_functions
 from app.domain.interfaces import DataContract, validate_endpoints
 from app.domain.models import Classification, Proposal, now
 from app.domain.requirement_allocation import validate_allocations
@@ -59,6 +60,7 @@ def validate(model, proposal: Proposal):
         validate_creation(model, proposal)
     validate_links(model, proposal)
     validate_allocations(model, proposal)
+    validate_functions(model, proposal)
     ids = [op.entity.id for op in proposal.operations]
     if len(set(ids)) != len(ids):
         raise ValueError("Duplicate or conflicting operations")
@@ -69,7 +71,7 @@ def validate(model, proposal: Proposal):
     for op in proposal.operations:
         e = op.entity
         allowed = (
-            ["Assumption", "Requirement", "Parameter", "Interface"]
+            ["Assumption", "Requirement", "Parameter", "Interface", "Function"]
             if human
             else AGENTS[proposal.agent].authority
         )
@@ -133,7 +135,9 @@ def accept(model, proposal):
         if e.id in model.entities:
             e.created_at = model.entities[e.id].created_at
         model.entities[e.id] = e
-    invalidate_dependents(model, changed)
+    affected = invalidate_dependents(model, changed)
+    if any(op.action == "replace" and op.entity.kind == "Function" for op in proposal.operations):
+        reset_scope(model, affected - changed)
     proposal.status = "accepted"
 
 
@@ -160,3 +164,4 @@ def invalidate_dependents(model, changed):
             model.entities[key].modified_at = now()
         visited |= downstream
         changed = downstream
+    return visited

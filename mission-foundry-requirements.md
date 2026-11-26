@@ -2,11 +2,11 @@
 
 ## System Requirements Specification
 
-**Version:** 0.28
+**Version:** 0.29
 
 **Status:** Requirements revision — initial bounded agent collaboration slice
 
-**Date:** 2026-10-27
+**Date:** 2026-10-31
 
 **Working description:** A multi-agent systems-engineering environment for designing space missions.
 
@@ -246,6 +246,10 @@ Quantitative verification scope for version 0.2: the initial metric registry cov
 | MF-ARC-011 | The system shall record deterministic checks for distinct resolvable component endpoints, consistent sender/receiver roles, matching declared protocol names, and sender peak rate not exceeding receiver capacity. Evidence shall include source revisions, declared inputs, endpoint states, check reasons, and pass/fail/unverified/stale status. Missing or invalid evidence shall not produce a pass. | Must | Test |
 | MF-ARC-012 | Interface-contract edits shall use the reviewed design-change workflow and invalidate dependent checks and decisions. Recalculation shall refresh evidence. Known failed or stale interface checks shall block concept selection and baseline approval; unverified interfaces shall be identified as outstanding in a conceptual baseline. Historical baselines shall remain immutable. | Must | Test |
 | MF-ARC-013 | The workbench shall show interface checks, evidence and editable data contracts, hiding stale conclusions. It shall distinguish declared protocol/rate compatibility from electrical, timing, packet-format, power, mechanical and thermal verification, and shall not infer numeric limits or protocol compatibility from narrative text or unrelated budgets. | Must | Demonstration |
+| MF-ARC-014 | Owners shall be able to propose explicit function-to-component allocation links with rationale through separate approval, including removal and reviewed adoption of legacy declarations. The system shall restrict this owner edit to allocation fields, preserve other function content and validate target kind/state at submission and acceptance. | Must | Test |
+| MF-ARC-015 | The workbench shall show functions and assigned components, incoming function links and advisory unallocated/invalid/stale findings. Approved function allocation changes shall invalidate dependent content and reset affected requirement scope to partial before impact review and recalculation; no performance or satisfaction claim shall be inferred from assignment alone. | Must | Test |
+
+Functional allocation scope (v0.29): zero to twenty explicit component targets per existing function. Existing `allocated_element` values remain visible as legacy declarations until reviewed; they do not count as explicit links and are removed when the owner approves an allocation edit. Records remain shared across candidates. Read-only diagnostics inspect structural links, not functional adequacy, physical feasibility, complete justification or candidate-specific applicability. Human function edits are limited to these allocations.
 
 ### 7.6 Engineering analyses and budgets
 
