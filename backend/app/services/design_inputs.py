@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import Field, field_validator
 
 from app.domain.engineering_inputs import validate_inputs
+from app.domain.function_allocation import allocated_function
 from app.domain.interfaces import DataContract
 from app.domain.models import Relation, Strict
 from app.domain.requirement_allocation import allocation_ids
@@ -187,6 +188,7 @@ def read_inputs(model, candidate, tool):
 
 def edited_entity(prior, changes: EditChanges):
     allowed = {
+        "Function": {"allocation_ids"},
         "Interface": {"data_contract"},
         "Parameter": {"inputs"},
         "Assumption": {"title", "rationale", "impact", "confidence", "validation_plan"},
@@ -222,6 +224,8 @@ def edited_entity(prior, changes: EditChanges):
             e.title = value.strip()
         else:
             e.data[key] = value
+    if e.kind == "Function":
+        e = allocated_function(e, allocation_ids(e))
     if e.kind == "Requirement" and parent_ids(e) != parent_ids(prior):
         e.data["formalization"] = dict(
             statement=e.title,

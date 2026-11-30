@@ -1,6 +1,7 @@
 import RequirementCollaboration from "./RequirementCollaboration";
 import { useEffect, useState, useRef } from "react";
 import { request, download, setToken, subscribe } from "./api";
+import FunctionAllocation from "./FunctionAllocation";
 import CreateRequirement from "./CreateRequirement";
 import RequirementFormalization from "./RequirementFormalization";
 import DesignEditor from "./DesignEditor";
@@ -899,6 +900,14 @@ export default function App() {
                   onInspect={(id) => show(model.entities[id])}
                 />
               </>
+            )}
+            {tab === "Architectures" && (
+              <FunctionAllocation
+                model={model}
+                busy={busy || pending.length > 0}
+                act={act}
+                onInspect={(id) => show(model.entities[id])}
+              />
             )}
             {tab === "Requirements" && (
               <>

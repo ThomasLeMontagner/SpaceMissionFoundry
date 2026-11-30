@@ -9,6 +9,7 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import Field
 from sqlalchemy.exc import OperationalError
 
+from app.domain.function_allocation import report as function_allocation_report
 from app.domain.models import Proposal, Strict
 from app.domain.requirement_checks import METRICS
 from app.domain.requirement_creation import RequirementDraft
@@ -149,6 +150,10 @@ def create_app(store=None):
     def create_requirement(id: str, body: CreateRequirement):
         draft = RequirementDraft.model_validate(body.model_dump(exclude={"revision"}))
         return service.create_requirement(id, body.revision, draft)
+
+    @app.get("/api/missions/{id}/function-allocations")
+    def function_allocations(id: str):
+        return function_allocation_report(store.get(id))
 
     @app.get("/api/missions/{id}/requirement-formalization")
     def formalization_overview(id: str):

@@ -1,5 +1,17 @@
 # Validation record — 2026-09-09
 
+## Function-to-component allocation — 2026-10-31
+
+- Full SQLite backend regression: **315 passed, one PostgreSQL-only skip** in 605.05 seconds.
+
+- Full browser suite: **22 passed** in 3.1 minutes. The new workflow verifies legacy adoption, separate approval, impact review, recalculation and explicit component links; its completed panel was visually inspected.
+- Targeted PostgreSQL regression: **35 passed** across function allocation, requirement allocation and parent editing. A temporary UTF-8 PostgreSQL 16 instance was migrated to head with `max_connections=20`, tested and stopped without changing user databases.
+
+- **57 frontend unit tests passed**; TypeScript/production build, Ruff lint/format, Prettier and whitespace checks passed. New UI coverage verifies legacy declaration adoption remains a proposal and target inspection is available.
+- New backend coverage checks separate approval, removal, legacy-field conversion, preserved function data/dependencies and history, invalid targets, rejection/challenge, restricted owner authority, acceptance-time target revalidation, affected requirement scope reset, read-only diagnostics and immutable baseline exports.
+- Specification v0.29 adds MF-ARC-014–015, keeps broader architecture completeness requirements partial and updates README/traceability/architecture. No migration, dependency or provider call was introduced. Assignments remain shared across candidates and do not establish physical feasibility or satisfaction.
+
+
 ## Requirement responsibility allocation — 2026-10-27
 
 - Full SQLite backend regression: **303 passed, one PostgreSQL-only skip** in 338.83 seconds.

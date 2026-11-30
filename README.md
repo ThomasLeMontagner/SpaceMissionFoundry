@@ -224,4 +224,12 @@ After approving architecture functions and components, open **Requirements → R
 
 Use **Inspect allocation target** to see the target's state and navigate its incoming requirements. Quality findings highlight absent, invalid or stale allocations; they are advisory. Approval preserves parent links and provenance, resets criterion coverage to partial, and may require impact review and recalculation. Assess the current responsibilities and previous scope obligations before proposing full coverage again.
 
-These links declare responsibility, not satisfaction or verification. The reference functions/components are shared across architecture candidates; no candidate-specific allocation is inferred. Function-to-component allocation editing remains future work.
+These links declare responsibility, not satisfaction or verification. The reference functions/components are shared across architecture candidates; no candidate-specific allocation is inferred. Function-to-component assignments can be reviewed in the Architectures workspace.
+
+### Allocate functions to components
+
+Open **Architectures → Functions and physical responsibility**, choose a function, select its implementing components and enter a rationale. **Use legacy declaration** copies the old suggested target into the proposal form; it does not approve it. **Propose function allocation for approval** sends the change to **Conflicts & review**. Choosing no components proposes removal of assignments and the legacy declaration.
+
+After approval, complete any requested impact review and recalculation. Requirements affected by the changed implementation return to partial scope and need renewed assessment. Parent/dependency links, other function content, history and existing baseline exports remain intact.
+
+The panel shows components and their assigned functions, plus advisory findings for missing, invalid or stale assignments. These structural checks do not prove that a component can implement a function. The reference architecture remains shared across candidates.
