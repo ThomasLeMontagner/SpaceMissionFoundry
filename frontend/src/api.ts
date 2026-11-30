@@ -23,7 +23,11 @@ export async function request(path: string, body?: unknown) {
   }
   return result.json();
 }
-export async function download(path: string, format: string) {
+export async function download(
+  path: string,
+  format: string,
+  filename?: string,
+) {
   const res = await fetch("/api" + path, {
     headers: ownerToken ? { Authorization: "Bearer " + ownerToken } : {},
   });
@@ -31,7 +35,7 @@ export async function download(path: string, format: string) {
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;
-  a.download = "mission-concept." + format;
+  a.download = filename || "mission-concept." + format;
   a.click();
   URL.revokeObjectURL(url);
 }

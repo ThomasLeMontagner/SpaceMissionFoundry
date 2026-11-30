@@ -2,11 +2,11 @@
 
 ## System Requirements Specification
 
-**Version:** 0.29
+**Version:** 0.30
 
 **Status:** Requirements revision — initial bounded agent collaboration slice
 
-**Date:** 2026-10-31
+**Date:** 2026-11-30
 
 **Working description:** A multi-agent systems-engineering environment for designing space missions.
 
@@ -203,9 +203,13 @@ Priority uses **Must**, **Should**, and **Could**. “Must” requirements defin
 | MF-REQ-028 | Manually created requirements shall start without an asserted calculator criterion and with partial, unresolved verification scope. Approval shall invalidate existing concept selection and require recalculation when analyses exist; rejection/challenge shall leave the accepted requirements unchanged and historical baseline exports shall remain immutable. | Must | Test |
 | MF-REQ-029 | Owners shall be able to propose, inspect and separately approve replacement responsibility allocations from requirements to active same-mission functions/components, including removal of all allocations, while preserving parent links, other relations and provenance. Invalid, duplicate or inactive targets shall be rejected at submission and acceptance. | Must | Test |
 | MF-REQ-030 | The workbench shall show current/proposed allocations, target state and incoming requirements, with advisory missing/invalid/stale allocation findings. Allocation changes shall require renewed partial criterion scope and the existing impact/recalculation process; allocation shall not imply satisfaction, verification or candidate-specific applicability. | Must | Demonstration |
+| MF-REQ-031 | The system shall provide a revision-bound, read-only requirement traceability view showing direct parents, reachable originating objectives, ancestor requirements, explicit responsibility functions, direct components and component paths through functions, with cycle-safe structural findings. Parent allocations and legacy declarations shall not be inferred as explicit assignments. | Must | Test |
+| MF-REQ-032 | Owners shall be able to filter traceability rows, inspect referenced records and export the complete report as JSON or CSV for the displayed revision without modifying mission or baseline state. Exported reports shall distinguish structural reachability from satisfaction/verification, and CSV cells shall be protected against formula interpretation. | Must | Test |
 
 
 
+
+Traceability explorer scope (v0.30): active accepted/stale requirements are shown with transitive parent/objective reachability and explicit requirement-to-function/component plus function-to-component links. Direct assignments and two-hop component paths remain distinct. The view is mission-level and does not infer candidate scope, inherited allocations, satisfaction, verification, semantic completeness or physical adequacy. It reports cycles and invalid/stale references without mutating the graph. JSON includes explicit edges and record labels/states; CSV is a requirement-row summary. Exports contain all rows in the displayed revision, regardless of UI filters; historical snapshots are available through the revision query parameter.
 
 Requirement responsibility allocation (v0.28) supports zero to twenty explicit `allocated_to` links from an existing requirement to accepted/stale Function or Component records. Shared reference architecture records imply mission-level responsibility only; per-candidate allocations and function-to-component allocation editing remain outside this slice. Declaring an assignment is not evidence that the target can satisfy the requirement. Removing an assignment remains a separately reviewed change. Reassessment references current parent/target context and previously unresolved obligations; previous formalization and provenance remain in revision history.
 

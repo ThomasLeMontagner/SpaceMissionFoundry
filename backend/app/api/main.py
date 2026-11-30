@@ -4,15 +4,17 @@ import json
 import os
 import sqlite3
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import Field
 from sqlalchemy.exc import OperationalError
 
 from app.domain.function_allocation import report as function_allocation_report
-from app.domain.models import Proposal, Strict
+from app.domain.models import Model, Proposal, Strict
 from app.domain.requirement_checks import METRICS
 from app.domain.requirement_creation import RequirementDraft
+from app.domain.traceability import csv_report as traceability_csv
+from app.domain.traceability import report as traceability_report
 from app.orchestration.scenario import BRIEF
 from app.persistence.store import Store
 from app.reports.export import csv_export, report
@@ -150,6 +152,34 @@ def create_app(store=None):
     def create_requirement(id: str, body: CreateRequirement):
         draft = RequirementDraft.model_validate(body.model_dump(exclude={"revision"}))
         return service.create_requirement(id, body.revision, draft)
+
+    def traceability_snapshot(id, revision):
+        return (
+            store.get(id)
+            if revision is None
+            else Model.model_validate(store.revision(id, revision))
+        )
+
+    @app.get("/api/missions/{id}/traceability")
+    def traceability(id: str, revision: int | None = Query(default=None, ge=0)):
+        return traceability_report(traceability_snapshot(id, revision))
+
+    @app.get("/api/missions/{id}/traceability/export/{format}")
+    def export_traceability(id: str, format: str, revision: int | None = Query(default=None, ge=0)):
+        data = traceability_report(traceability_snapshot(id, revision))
+        if format == "json":
+            content, media = json.dumps(data, indent=2), "application/json"
+        elif format == "csv":
+            content, media = traceability_csv(data), "text/csv"
+        else:
+            raise HTTPException(404, "Use json or csv")
+        return Response(
+            content,
+            media_type=media,
+            headers={
+                "Content-Disposition": f'attachment; filename="traceability-r{data["revision"]}.{format}"'
+            },
+        )
 
     @app.get("/api/missions/{id}/function-allocations")
     def function_allocations(id: str):
