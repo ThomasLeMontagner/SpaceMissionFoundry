@@ -1,6 +1,7 @@
 import RequirementCollaboration from "./RequirementCollaboration";
 import { useEffect, useState, useRef } from "react";
 import { request, download, setToken, subscribe } from "./api";
+import TraceabilityView from "./TraceabilityView";
 import FunctionAllocation from "./FunctionAllocation";
 import CreateRequirement from "./CreateRequirement";
 import RequirementFormalization from "./RequirementFormalization";
@@ -25,6 +26,7 @@ const tabs: Record<string, string[]> = {
   "Brief & assumptions": ["Mission", "Assumption"],
   "Design inputs": ["Parameter"],
   Requirements: ["Objective", "Requirement"],
+  Traceability: [],
   Architectures: ["ArchitectureAlternative", "Function", "Component"],
   Interfaces: ["Interface"],
   Budgets: ["Budget", "BudgetEntry", "AnalysisRun"],
@@ -901,6 +903,13 @@ export default function App() {
                 />
               </>
             )}
+            {tab === "Traceability" && (
+              <TraceabilityView
+                key={model.id}
+                model={model}
+                onInspect={(id) => show(model.entities[id])}
+              />
+            )}
             {tab === "Architectures" && (
               <FunctionAllocation
                 model={model}
@@ -1309,6 +1318,7 @@ export default function App() {
               </>
             )}
             {tab !== "Overview" &&
+              tab !== "Traceability" &&
               tab !== "Agent collaboration" &&
               tab !== "Coverage & access" &&
               tab !== "Data delivery" &&

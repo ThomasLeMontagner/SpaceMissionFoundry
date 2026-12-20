@@ -966,3 +966,41 @@ footer span {
   stroke: #135fbd;
   stroke-width: 4;
 }
+
+.traceability-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+}
+.traceability-table th,
+.traceability-table td {
+  padding: 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #dce5e8;
+}
+.traceability-table th:first-child {
+  width: 22%;
+}
+.traceability-table ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.traceability-table li + li {
+  margin-top: 8px;
+}
+.traceability-table button {
+  background: transparent;
+  color: #126b61;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.traceability-table small {
+  display: block;
+  margin-top: 8px;
+}

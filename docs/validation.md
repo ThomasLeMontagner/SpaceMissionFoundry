@@ -1,5 +1,18 @@
 # Validation record — 2026-09-09
 
+## End-to-end traceability explorer — 2026-11-30
+
+- Full SQLite backend regression: **321 passed, one PostgreSQL-only skip** in 326.48 seconds.
+
+- Full browser suite: **23 passed** in 1.9 minutes, including filtered path inspection and revision-pinned download without model mutation. The final table layout was visually inspected.
+- Targeted PostgreSQL regression: **23 passed** across traceability, functional allocation and quality reporting. A temporary UTF-8 PostgreSQL 16 instance was migrated to head with `max_connections=20`, tested and stopped without touching user databases.
+- TypeScript/production build, Ruff lint/format, Prettier and whitespace checks passed.
+
+- **59 frontend unit tests passed**. New coverage checks target-title filtering, object inspection, revision-pinned exports and isolation from late responses when switching missions. The matrix styling was inspected and refined for readable links.
+- Backend coverage includes explicit direct/two-hop allocations, shared ancestors versus cycles, invalid/inactive/stale references, excluded rejected requirements, no inherited/legacy allocations, a 1,050-requirement chain, revision-bound read-only exports, CSV quoting/formula escaping, archived reads and immutable baselines.
+- Specification v0.30 adds MF-REQ-031–032. README, traceability and architecture describe structural-only reachability, full-report exports despite UI filters, revision provenance and limits. No migration, dependency or provider call was introduced.
+
+
 ## Function-to-component allocation — 2026-10-31
 
 - Full SQLite backend regression: **315 passed, one PostgreSQL-only skip** in 605.05 seconds.

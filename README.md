@@ -233,3 +233,11 @@ Open **Architectures → Functions and physical responsibility**, choose a funct
 After approval, complete any requested impact review and recalculation. Requirements affected by the changed implementation return to partial scope and need renewed assessment. Parent/dependency links, other function content, history and existing baseline exports remain intact.
 
 The panel shows components and their assigned functions, plus advisory findings for missing, invalid or stale assignments. These structural checks do not prove that a component can implement a function. The reference architecture remains shared across candidates.
+
+### Inspect end-to-end traceability
+
+Open **Traceability** to see each active requirement's originating objectives, assigned functions, direct components and component paths through functions. Select a requirement row to inspect its direct parents and ancestor requirements; select a linked record to open its details. Search by ID or title, or show only rows with advisory findings.
+
+The view follows explicit accepted/stale links. It flags cycles and missing, inactive or stale references; it does not inherit parent allocations or treat legacy function declarations as accepted links. A path without structural findings is not proof of satisfaction, verification or candidate-specific applicability.
+
+**Export traceability JSON/CSV** downloads the complete report for the revision shown, including filtered-out rows. JSON includes the explicit edges and exact text; CSV summarizes requirement rows and escapes formula-like cells. Exports require no baseline and make no model changes. The API supports historical reports with `GET /api/missions/{id}/traceability?revision=N` and `/traceability/export/{json|csv}?revision=N`.

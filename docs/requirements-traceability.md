@@ -1,6 +1,6 @@
 # MVP requirements traceability
 
-Aligned with specification version 0.29. **Implemented** refers to the reference vertical slice, not universal mission support. **Partial** explicitly denotes an incomplete requirement. **Planned** identifies approved requirements prioritized for future implementation, without claiming delivery. **Deferred** is outside this delivered slice. This is not a claim that all Must requirements are met.
+Aligned with specification version 0.30. **Implemented** refers to the reference vertical slice, not universal mission support. **Partial** explicitly denotes an incomplete requirement. **Planned** identifies approved requirements prioritized for future implementation, without claiming delivery. **Deferred** is outside this delivered slice. This is not a claim that all Must requirements are met.
 
 Agent collaboration and progress monitoring (section 7.14) now has bounded duty-cycle negotiation and data-system alternatives with optional structured live-provider proposals and an explicitly labeled simulation. The original reference workflow remains scripted with optional rationale refinement. No paid-provider validation or general autonomous mission design is claimed. See `architecture/agent-collaboration.md`, `backend/tests/test_collaboration.py` and `frontend/tests/collaboration.spec.ts`.
 
@@ -77,6 +77,8 @@ Evidence: `backend/tests/test_workflow.py`, `backend/tests/test_tools.py`, `fron
 | MF-REQ-028 | Implemented | Protocol validation preserves the exact unverified draft shape; approval clears selection and requests recalculation. Tests cover rejection/challenge, parent revalidation, stale/pending/archive/baseline guards, fresh unverified checks and immutable baseline exports. |
 | MF-REQ-029 | Implemented | EditChanges.allocation_ids uses reviewed design-change proposals and acceptance-time kind/state validation. test_requirement_allocation.py covers add/remove, rejection/challenge, invalid targets, preserved parents/provenance and immutable baselines. |
 | MF-REQ-030 | Implemented | RequirementAllocation shows assignment comparison and target-to-requirement navigation; quality report flags absent/invalid/stale links. Scope reset and transitive invalidation/recalculation retain unverified status; UI/unit/browser coverage. Shared records do not imply candidate-specific allocation. |
+| MF-REQ-031 | Implemented | domain/traceability.py uses iterative cycle-safe traversal and explicit active edges. Tests cover shared ancestors, long chains, invalid/inactive/stale records, legacy declarations and no inherited allocations. |
+| MF-REQ-032 | Implemented | Traceability tab filters/searches, navigates object inspection and pins JSON/CSV downloads to the displayed revision. Tests cover mission-response isolation, exact export provenance, CSV quoting/formula escaping and unchanged current/historical/baseline snapshots. |
 
 
 
