@@ -1,6 +1,6 @@
 # MVP requirements traceability
 
-Aligned with specification version 0.31. **Implemented** refers to the reference vertical slice, not universal mission support. **Partial** explicitly denotes an incomplete requirement. **Planned** identifies approved requirements prioritized for future implementation, without claiming delivery. **Deferred** is outside this delivered slice. This is not a claim that all Must requirements are met.
+Aligned with specification version 0.32. **Implemented** refers to the reference vertical slice, not universal mission support. **Partial** explicitly denotes an incomplete requirement. **Planned** identifies approved requirements prioritized for future implementation, without claiming delivery. **Deferred** is outside this delivered slice. This is not a claim that all Must requirements are met.
 
 Agent collaboration and progress monitoring (section 7.14) now has bounded duty-cycle negotiation and data-system alternatives with optional structured live-provider proposals and an explicitly labeled simulation. The original reference workflow remains scripted with optional rationale refinement. No paid-provider validation or general autonomous mission design is claimed. See `architecture/agent-collaboration.md`, `backend/tests/test_collaboration.py` and `frontend/tests/collaboration.spec.ts`.
 
@@ -130,14 +130,16 @@ Evidence: `backend/tests/test_workflow.py`, `backend/tests/test_tools.py`, `fron
 | MF-ANL-028 | Implemented | Mission-scoped saved-trial proposal endpoint, server-resolved single input and existing revision/pending/archive/baseline guards; test_trial_proposals.py. |
 | MF-ANL-029 | Implemented | Current source/input equality guards, reopened-baseline eligibility, semantic quantity no-op rejection and recorded Proposal.source_study; changed-design regression. |
 | MF-ANL-030 | Implemented | Trial preview and rationale, normal human proposal acceptance/rejection, dependent-result staleness and fresh calculations; browser regression plus immutable saved-study/baseline assertions. |
-| MF-EVD-001 | Partial | Assumptions and deterministic provenance; no external evidence ingestion or contradiction engine. |
-| MF-EVD-002 | Partial | Assumptions and deterministic provenance; no external evidence ingestion or contradiction engine. |
-| MF-EVD-003 | Implemented | Assumptions and deterministic provenance; no external evidence ingestion or contradiction engine. |
-| MF-EVD-004 | Implemented | Assumptions and deterministic provenance; no external evidence ingestion or contradiction engine. |
-| MF-EVD-005 | Deferred | Assumptions and deterministic provenance; no external evidence ingestion or contradiction engine. |
-| MF-EVD-006 | Implemented | Assumptions and deterministic provenance; no external evidence ingestion or contradiction engine. |
-| MF-EVD-007 | Partial | Assumptions and deterministic provenance; no external evidence ingestion or contradiction engine. |
-| MF-EVD-008 | Partial | Assumptions and deterministic provenance; no external evidence ingestion or contradiction engine. |
+| MF-EVD-001 | Partial | Model classifications distinguish tool results, assumptions and unknowns. Manual source records retain Unknown classification. General claim coverage remains incomplete. |
+| MF-EVD-002 | Partial | Verification sources require identity, location and an excerpt or data reference. Generic claim-to-source authoring remains incomplete. |
+| MF-EVD-003 | Implemented | Recorded tool results link to the corresponding analysis run through typed relations. |
+| MF-EVD-004 | Implemented | Assumption records require rationale, impact, confidence and a validation plan alongside the owner. |
+| MF-EVD-005 | Partial | Opposing owner findings for the same current plan are preserved and flagged. General claim disputes and semantic contradiction detection remain open. |
+| MF-EVD-006 | Implemented | The reference workflow records missing verification evidence as outstanding. Owner-entered source records cannot satisfy a sourced-fact check. |
+| MF-EVD-007 | Partial | Requirement and plan changes supersede affected source records. General source revision and downstream claim reassessment remain open. |
+| MF-EVD-008 | Partial | Source text is displayed as inert text. It cannot grant fact authority or execute instructions. General document ingestion remains outside this workflow. |
+| MF-EVD-009 | Implemented | `verification_evidence.py` and `test_verification_evidence.py` cover source validation, approval, rejection, challenge, revision binding, duplicate rejection and authority boundaries. |
+| MF-EVD-010 | Implemented | Verification planning filters and evidence records separate current conflicts from earlier sources. Browser, unit and API tests cover persistence, restoration, unchanged results, selection, obligations and baseline exports. |
 | MF-TRD-001 | Partial | Editable weights and deterministic totals over explicit estimated scores; no automatic sensitivity sweep. |
 | MF-TRD-002 | Implemented | Editable weights and deterministic totals over explicit estimated scores; no automatic sensitivity sweep. |
 | MF-TRD-003 | Partial | Editable weights and deterministic totals over explicit estimated scores; no automatic sensitivity sweep. |

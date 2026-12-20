@@ -8,7 +8,7 @@
 
 A local, model-centered conceptual mission engineering workbench. Six versioned discipline roles propose a wildfire-monitoring CubeSat concept, deterministic tools analyze approved inputs, and a human approves an immutable concept baseline.
 
-The reference workflow supports resource budgets, preliminary coverage and ground access, conditional data delivery, quantitative requirement checks, verification planning, declared data-interface checks, saved sensitivity studies, baseline comparison and reversible mission archiving. See [setup](#run-without-docker), the [workflow walkthrough](#demonstrate-the-vertical-workflow), and [scope and limitations](#scope-and-limitations).
+The reference workflow supports resource budgets, preliminary coverage and ground access, conditional data delivery, quantitative requirement checks, verification planning and evidence review, declared data-interface checks, saved sensitivity studies, baseline comparison and reversible mission archiving. See [setup](#run-without-docker), the [workflow walkthrough](#demonstrate-the-vertical-workflow), and [scope and limitations](#scope-and-limitations).
 
 ## Agent collaboration
 
@@ -243,6 +243,16 @@ Choose a method and verification level. Describe what would count as success, wh
 Click **Propose verification plan** and review the proposal above the workspace. Approve, reject or challenge it separately. Use **Revise plan** to change an approved plan. If the requirement changes, **Needs review** preserves the previous plan for reassessment after any impact review.
 
 Each plan covers the mission across both concepts. Approval records intended work only. It leaves the requirement, calculated checks, concept selection and outstanding verification obligations unchanged. Historical snapshots and baseline exports retain the plans they included.
+
+### Record evidence against a plan
+
+In **Verification planning**, select an approved plan and click **Add evidence**. Identify the document or dataset and its version, point to the exact location, and enter an excerpt or data reference. Record the provenance, access date and limitations. Choose **Supports**, **Contradicts** or **Inconclusive** and explain how the source relates to the success criterion.
+
+Click **Propose evidence**. Compare the source with the criterion in the review panel, then approve, reject or challenge the record. For a 30-minute deadline, a 28-minute observation might support the criterion under the tested conditions. A 35-minute observation under comparable conditions would contradict it. Keep both records so reviewers can examine the difference.
+
+Use **Missing evidence** to find approved plans with no current sources. **Conflicting evidence** shows plans with opposing owner findings. After a plan or requirement changes, expand **Earlier evidence** to read the old records. Reassess sources against the new plan before proposing them again.
+
+The application stores the reference and the text you enter. It does not upload files, visit links or authenticate sources. Approved records also appear in **Claims & evidence** and baseline exports. Recording evidence leaves calculated checks and outstanding obligations unchanged.
 
 ### Inspect end-to-end traceability
 

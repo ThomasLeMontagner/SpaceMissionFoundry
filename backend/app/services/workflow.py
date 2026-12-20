@@ -5,6 +5,7 @@ from app.agents.definitions import AGENTS
 from app.agents.providers import provider
 from app.domain.models import Model, Operation, Proposal, Relation, now
 from app.domain.protocol import accept, validate
+from app.domain.verification_evidence import evidence_operation
 from app.domain.verification_planning import plan_operation
 from app.engineering_tools.calculations import execute
 from app.orchestration.scenario import architectures, assumptions, entity, requirements
@@ -601,12 +602,32 @@ class Workflow:
             expected_consequences="Records planned work only. Calculated results, outstanding obligations and concept selection remain unchanged.",
             confidence=1,
         )
+        return self._submit_verification(old, requirement_id, proposal)
+
+    def propose_verification_evidence(self, id, requirement_id, revision, draft):
+        old = self.store.get(id)
+        self.guard(old, revision)
+        self.no_pending(old)
+        proposal_id = str(uuid4())
+        proposal = Proposal(
+            id=proposal_id,
+            agent="human",
+            proposal_type="verification evidence",
+            target_revision=old.revision,
+            operations=[evidence_operation(old, requirement_id, draft, proposal_id)],
+            rationale=draft.rationale,
+            expected_consequences="Records a source and owner assessment only. Approval leaves verification checks, selection and outstanding obligations unchanged.",
+            confidence=1,
+        )
+        return self._submit_verification(old, requirement_id, proposal)
+
+    def _submit_verification(self, old, requirement_id, proposal):
         validate(old, proposal)
         updated = old.model_copy(deep=True)
         proposal.target_revision += 1
         updated.proposals[proposal.id] = proposal
         return self.store.save(
-            updated, "human", f"Proposed verification plan for {requirement_id}", old
+            updated, "human", f"Proposed {proposal.proposal_type} for {requirement_id}", old
         )
 
     def edit(self, id, object_id, revision, changes, reason, source_study=None):

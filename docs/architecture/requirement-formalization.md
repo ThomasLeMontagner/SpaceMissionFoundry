@@ -83,3 +83,11 @@ The read-only endpoints accept an optional nonnegative revision. The UI always r
 Each requirement has at most one current `VerificationPlan`. Replacing a requirement or invalidating it through a dependency supersedes the plan. Restoring a different requirement snapshot also supersedes any plan or pending plan proposal bound to its old revision. The workspace keeps the previous plan visible and checks the revision again before labeling it current. Reapproval can reuse its fields once the requirement is accepted again.
 
 The workspace reads candidate results from the existing deterministic `VerificationItem` records. Plan descriptions never become calculator input, measured evidence, a pass or a new baseline gate. Review decisions are audited separately. JSON snapshots, CSV and Markdown exports preserve plans alongside calculated results. No additional storage table, migration, provider call or external assignment service is needed.
+
+## Verification evidence (v0.32)
+
+`POST /api/missions/{id}/requirements/{requirement_id}/verification-evidence` takes the current mission revision and a strict owner draft. The server requires an accepted requirement and an accepted plan for that requirement revision. It derives the record ID from the proposal ID and captures both source revisions and two `depends_on` links. Submission and acceptance reconstruct the operation, rejecting mismatched revisions, extra fields, duplicate records and replacements.
+
+Each approval adds one `Evidence` entity marked `verification_evidence`. Its classification remains `Unknown`. The protocol excludes these owner assessments from the evidence that could authorize a sourced fact. Text is stored as data and rendered as text. No external document is fetched. The existing model snapshots and report exporters retain the records without a database migration.
+
+Requirement and plan changes supersede dependent records. Restoring a different plan snapshot also supersedes pending source proposals and earlier records before the store assigns new revisions. Earlier sources remain readable. The planning view checks both captured revisions, counts current records and flags opposing owner findings. An inconclusive record counts as a source but cannot produce a conflict on its own. The advisory register never changes calculated outcomes, selection or verification gates.
