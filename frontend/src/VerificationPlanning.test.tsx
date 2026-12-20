@@ -240,3 +240,109 @@ test("inconclusive sources are searchable without claiming verification", () => 
   expect(screen.getByText("Add evidence")).toBeDisabled();
   expect(screen.getByText("wide · stale")).toBeVisible();
 });
+
+function assessedFixture() {
+  const model = evidenceFixture();
+  model.entities["verification-assessment-latency"] = {
+    ...model.entities.latency,
+    id: "verification-assessment-latency",
+    kind: "Claim",
+    revision: 11,
+    data: {
+      record_type: "verification_assessment",
+      requirement: "latency",
+      requirement_revision: 5,
+      plan: "verification-plan-latency",
+      plan_revision: 8,
+      success_criterion: "Within deadline",
+      evidence_revisions: { first: 5, second: 5 },
+      conclusion: "disputed",
+      rationale: "Compare timestamps",
+      limitations: "Bench conditions",
+      follow_up: "Request more data",
+    },
+  };
+  return model;
+}
+
+test("assessment submits review notes only and requires current sources", () => {
+  const model = evidenceFixture();
+  const act = vi.fn();
+  render(
+    <VerificationPlanning
+      model={model}
+      busy={false}
+      act={act}
+      onInspect={vi.fn()}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("Show requirements"), {
+    target: { value: "Awaiting assessment" },
+  });
+  expect(screen.queryByText("Operate for two years")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText("Assess evidence"));
+  expect(screen.getByText("Propose assessment")).toBeDisabled();
+  for (const [label, value] of [
+    ["Assessment rationale", "Compare observations"],
+    ["Limitations", "Bench only"],
+    ["Follow-up action", "Repeat test"],
+  ]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByText("Propose assessment"));
+  expect(act).toHaveBeenCalledWith(
+    "/requirements/latency/verification-assessment",
+    {
+      rationale: "Compare observations",
+      limitations: "Bench only",
+      follow_up: "Repeat test",
+    },
+  );
+  expect(screen.queryByText(/Approved assessment/)).not.toBeInTheDocument();
+});
+
+test("disputed assessment links to exact source revisions and is read-only on a baseline", () => {
+  const model = assessedFixture();
+  const props = { act: vi.fn(), busy: false, onInspect: vi.fn() };
+  const { rerender } = render(
+    <VerificationPlanning model={model} {...props} />,
+  );
+  fireEvent.change(screen.getByLabelText("Show requirements"), {
+    target: { value: "Disputed assessments" },
+  });
+  expect(screen.getByText("disputed", { exact: true })).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", { name: /second archive · Table 7 · r5/ }),
+  );
+  expect(props.onInspect).toHaveBeenCalledWith("second");
+  fireEvent.click(screen.getByText("Revise assessment"));
+  expect(screen.getByText("Propose assessment")).toBeDisabled();
+  rerender(
+    <VerificationPlanning model={{ ...model, baseline: "saved" }} {...props} />,
+  );
+  expect(screen.queryByText("Propose assessment")).not.toBeInTheDocument();
+  expect(screen.getByText("Request more data")).toBeVisible();
+});
+
+test("a changed source revision cannot inherit the prior assessment", () => {
+  const model = assessedFixture();
+  model.entities.first.revision++;
+  render(
+    <VerificationPlanning
+      model={model}
+      busy={false}
+      act={vi.fn()}
+      onInspect={vi.fn()}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("Show requirements"), {
+    target: { value: "Awaiting assessment" },
+  });
+  fireEvent.click(screen.getByText("Previous assessment"));
+  expect(screen.getByText("first · r5 (historical)")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: /first archive · Table 7 · r5/ }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText("Reassess evidence"));
+  expect(screen.getByLabelText("Limitations")).toHaveValue("");
+});

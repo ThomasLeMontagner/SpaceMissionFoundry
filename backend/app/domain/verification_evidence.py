@@ -39,7 +39,9 @@ def is_verification_evidence(item):
     return item.kind == "Evidence" and item.data.get("record_type") == "verification_evidence"
 
 
-def evidence_operation(model, requirement_id, draft: EvidenceDraft, proposal_id):
+def current_plan(model, requirement_id):
+    if not isinstance(requirement_id, str):
+        raise ValueError("A requirement identifier is required")
     req = model.entities.get(requirement_id)
     plan = model.entities.get(f"verification-plan-{requirement_id}")
     if (
@@ -53,6 +55,11 @@ def evidence_operation(model, requirement_id, draft: EvidenceDraft, proposal_id)
         or plan.data.get("requirement_revision") != req.revision
     ):
         raise ValueError("Approve a current verification plan for this requirement first")
+    return req, plan
+
+
+def evidence_operation(model, requirement_id, draft: EvidenceDraft, proposal_id):
+    req, plan = current_plan(model, requirement_id)
     data = draft.model_dump(mode="json", include=set(EvidenceDraft.model_fields))
     data.update(
         record_type="verification_evidence",

@@ -7,6 +7,7 @@ from app.domain.models import Classification, Proposal, now
 from app.domain.requirement_allocation import validate_allocations
 from app.domain.requirement_checks import Criterion
 from app.domain.requirement_links import validate_links
+from app.domain.verification_assessment import assessment_id, is_assessment, validate_assessment
 from app.domain.verification_evidence import is_verification_evidence, validate_evidence
 from app.domain.verification_planning import validate_plan
 from app.engineering_tools.calculations import q
@@ -64,6 +65,13 @@ def validate(model, proposal: Proposal):
         validate_plan(model, proposal)
     if proposal.proposal_type == "verification evidence":
         validate_evidence(model, proposal)
+    if proposal.proposal_type == "verification assessment":
+        validate_assessment(model, proposal)
+    elif any(
+        is_assessment(op.entity) or op.entity.id.startswith("verification-assessment-")
+        for op in proposal.operations
+    ):
+        raise ValueError("Use the owner verification assessment workflow")
     validate_links(model, proposal)
     validate_allocations(model, proposal)
     validate_functions(model, proposal)
@@ -89,7 +97,7 @@ def validate(model, proposal: Proposal):
             if human
             else AGENTS[proposal.agent].authority
         )
-        if e.kind not in allowed or e.owner != proposal.agent:
+        if (e.kind not in allowed and not is_assessment(e)) or e.owner != proposal.agent:
             raise ValueError("Agent lacks authority for object or owner")
         if human and not (
             (
@@ -98,7 +106,8 @@ def validate(model, proposal: Proposal):
                 and e.kind not in {"VerificationPlan", "Evidence"}
             )
             or (op.action == "add" and proposal.proposal_type == "manual requirement")
-            or proposal.proposal_type in {"verification plan", "verification evidence"}
+            or proposal.proposal_type
+            in {"verification plan", "verification evidence", "verification assessment"}
         ):
             raise ValueError("Human proposals require an owner edit or manual requirement workflow")
         if op.action == "add" and e.id in model.entities:
@@ -155,6 +164,13 @@ def accept(model, proposal):
         if e.id in model.entities:
             e.created_at = model.entities[e.id].created_at
         model.entities[e.id] = e
+        # A newly added source was not linked by the earlier claim. Reassess
+        # the complete set even when the new finding agrees with the old ones.
+        if is_verification_evidence(e):
+            prior = model.entities.get(assessment_id(e.data["requirement"]))
+            if prior and is_assessment(prior) and prior.state == "accepted":
+                prior.state = "superseded"
+                changed.add(prior.id)
     affected = invalidate_dependents(model, changed)
     if any(op.action == "replace" and op.entity.kind == "Function" for op in proposal.operations):
         reset_scope(model, affected - changed)
@@ -179,6 +195,7 @@ def invalidate_dependents(model, changed):
                 "superseded"
                 if model.entities[key].kind == "VerificationPlan"
                 or is_verification_evidence(model.entities[key])
+                or is_assessment(model.entities[key])
                 else "stale"
             )
             if (

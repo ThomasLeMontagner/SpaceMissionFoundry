@@ -1179,3 +1179,27 @@ footer span {
   overflow-wrap: anywhere;
   margin: 0;
 }
+
+.verification-assessment {
+  margin-top: 20px;
+  padding: 18px;
+  background: #f3f7f8;
+  border: 1px solid #d5dee4;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.verification-assessment h3 {
+  margin-bottom: 10px;
+}
+.assessment-summary {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.assessment-summary .text-button {
+  display: block;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.assessment-summary dd strong {
+  text-transform: capitalize;
+}

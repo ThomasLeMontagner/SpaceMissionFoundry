@@ -1,6 +1,6 @@
 # MVP requirements traceability
 
-Aligned with specification version 0.32. **Implemented** refers to the reference vertical slice, not universal mission support. **Partial** explicitly denotes an incomplete requirement. **Planned** identifies approved requirements prioritized for future implementation, without claiming delivery. **Deferred** is outside this delivered slice. This is not a claim that all Must requirements are met.
+Aligned with specification version 0.33. **Implemented** refers to the reference vertical slice, not universal mission support. **Partial** explicitly denotes an incomplete requirement. **Planned** identifies approved requirements prioritized for future implementation, without claiming delivery. **Deferred** is outside this delivered slice. This is not a claim that all Must requirements are met.
 
 Agent collaboration and progress monitoring (section 7.14) now has bounded duty-cycle negotiation and data-system alternatives with optional structured live-provider proposals and an explicitly labeled simulation. The original reference workflow remains scripted with optional rationale refinement. No paid-provider validation or general autonomous mission design is claimed. See `architecture/agent-collaboration.md`, `backend/tests/test_collaboration.py` and `frontend/tests/collaboration.spec.ts`.
 
@@ -131,15 +131,17 @@ Evidence: `backend/tests/test_workflow.py`, `backend/tests/test_tools.py`, `fron
 | MF-ANL-029 | Implemented | Current source/input equality guards, reopened-baseline eligibility, semantic quantity no-op rejection and recorded Proposal.source_study; changed-design regression. |
 | MF-ANL-030 | Implemented | Trial preview and rationale, normal human proposal acceptance/rejection, dependent-result staleness and fresh calculations; browser regression plus immutable saved-study/baseline assertions. |
 | MF-EVD-001 | Partial | Model classifications distinguish tool results, assumptions and unknowns. Manual source records retain Unknown classification. General claim coverage remains incomplete. |
-| MF-EVD-002 | Partial | Verification sources require identity, location and an excerpt or data reference. Generic claim-to-source authoring remains incomplete. |
+| MF-EVD-002 | Partial | Assessment claims link to every current source, exact revision and locator. Generic claim-to-source authoring remains incomplete. |
 | MF-EVD-003 | Implemented | Recorded tool results link to the corresponding analysis run through typed relations. |
 | MF-EVD-004 | Implemented | Assumption records require rationale, impact, confidence and a validation plan alongside the owner. |
-| MF-EVD-005 | Partial | Opposing owner findings for the same current plan are preserved and flagged. General claim disputes and semantic contradiction detection remain open. |
+| MF-EVD-005 | Partial | Conflicting findings persist and mark the criterion assessment claim disputed. General claim disputes and semantic contradiction detection remain open. |
 | MF-EVD-006 | Implemented | The reference workflow records missing verification evidence as outstanding. Owner-entered source records cannot satisfy a sourced-fact check. |
-| MF-EVD-007 | Partial | Requirement and plan changes supersede affected source records. General source revision and downstream claim reassessment remain open. |
+| MF-EVD-007 | Partial | Approved evidence additions, requirement and plan changes invalidate affected assessment claims. General source revision and downstream decision reassessment remain open. |
 | MF-EVD-008 | Partial | Source text is displayed as inert text. It cannot grant fact authority or execute instructions. General document ingestion remains outside this workflow. |
 | MF-EVD-009 | Implemented | `verification_evidence.py` and `test_verification_evidence.py` cover source validation, approval, rejection, challenge, revision binding, duplicate rejection and authority boundaries. |
 | MF-EVD-010 | Implemented | Verification planning filters and evidence records separate current conflicts from earlier sources. Browser, unit and API tests cover persistence, restoration, unchanged results, selection, obligations and baseline exports. |
+| MF-EVD-011 | Implemented | `verification_assessment.py` derives one conclusion over all current sources. `test_verification_assessment.py` checks the decision rules, source and revision binding, invalid requests, rejection, challenge, revisions and owner authority. |
+| MF-EVD-012 | Implemented | `VerificationAssessment.tsx` and planning filters show outstanding, disputed and superseded assessments. Unit, browser and API tests cover source inspection, reapproval, restoration, immutable history, baseline exports and unchanged checks and selection. |
 | MF-TRD-001 | Partial | Editable weights and deterministic totals over explicit estimated scores; no automatic sensitivity sweep. |
 | MF-TRD-002 | Implemented | Editable weights and deterministic totals over explicit estimated scores; no automatic sensitivity sweep. |
 | MF-TRD-003 | Partial | Editable weights and deterministic totals over explicit estimated scores; no automatic sensitivity sweep. |

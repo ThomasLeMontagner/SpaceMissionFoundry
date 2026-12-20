@@ -1,5 +1,8 @@
 import { useState } from "react";
 import type { Entity, Model } from "./types";
+import VerificationAssessment, {
+  assessmentFor,
+} from "./VerificationAssessment";
 import VerificationEvidence, {
   evidenceByPlan,
   evidenceForPlan,
@@ -58,7 +61,9 @@ function planningRow(
       plan,
       status === "Planned",
     );
-  return { req, plan, status, checks, unresolved, evidence };
+  const assessment =
+    plan && evidence && assessmentFor(model, req, plan, evidence.current);
+  return { req, plan, status, checks, unresolved, evidence, assessment };
 }
 
 type Row = ReturnType<typeof planningRow>;
@@ -286,6 +291,18 @@ function PlanEditor({
           act={act}
         />
       )}
+      {row.assessment && row.evidence && !editing && (
+        <VerificationAssessment
+          key={`${row.assessment.claim?.revision}:${row.evidence.current.map((source) => source.id + "@" + source.revision).join(",")}`}
+          assessment={row.assessment}
+          model={model}
+          sources={row.evidence.current}
+          requirementId={req.id}
+          busy={busy}
+          act={act}
+          onInspect={onInspect}
+        />
+      )}
     </article>
   );
 }
@@ -303,13 +320,17 @@ export default function VerificationPlanning(props: Props) {
     )
     .map((req) => planningRow(model, req, sources));
   const visible = rows.filter(
-    ({ req, plan, status, unresolved, evidence }) =>
+    ({ req, plan, status, unresolved, evidence, assessment }) =>
       (filter === "All requirements" ||
         filter === status ||
         (filter === "Missing evidence" &&
           status === "Planned" &&
           !evidence?.current.length) ||
         (filter === "Conflicting evidence" && evidence?.conflict) ||
+        (filter === "Awaiting assessment" && assessment?.awaiting) ||
+        (filter === "Disputed assessments" &&
+          assessment?.current &&
+          assessment.claim?.data.conclusion === "disputed") ||
         (filter === "Unresolved checks" && unresolved)) &&
       [
         req.id,
@@ -367,6 +388,8 @@ export default function VerificationPlanning(props: Props) {
                   "Unresolved checks",
                   "Missing evidence",
                   "Conflicting evidence",
+                  "Awaiting assessment",
+                  "Disputed assessments",
                 ].map((option) => (
                   <option key={option}>{option}</option>
                 ))}
@@ -390,7 +413,7 @@ export default function VerificationPlanning(props: Props) {
           {active ? (
             <div className="plan-layout">
               <div className="plan-list">
-                {visible.map(({ req, plan, status, evidence }) => (
+                {visible.map(({ req, plan, status, evidence, assessment }) => (
                   <button
                     key={req.id}
                     aria-pressed={active.req.id === req.id}
@@ -428,6 +451,12 @@ export default function VerificationPlanning(props: Props) {
                     )}
                     {evidence?.conflict && (
                       <span className="badge stale">Conflicting evidence</span>
+                    )}
+                    {assessment?.awaiting && <small>Awaiting assessment</small>}
+                    {assessment?.current && (
+                      <small>
+                        Assessment · {assessment.claim?.data.conclusion}
+                      </small>
                     )}
                   </button>
                 ))}

@@ -254,6 +254,16 @@ Use **Missing evidence** to find approved plans with no current sources. **Confl
 
 The application stores the reference and the text you enter. It does not upload files, visit links or authenticate sources. Approved records also appear in **Claims & evidence** and baseline exports. Recording evidence leaves calculated checks and outstanding obligations unchanged.
 
+### Assess the evidence for a criterion
+
+In **Verification planning**, choose **Awaiting assessment** to find approved plans with current evidence ready for review. Select a requirement and click **Assess evidence**. Record your reasoning, limitations and follow-up action, then click **Propose assessment**. Inspect the source links and conclusion before approving, rejecting or challenging the proposal.
+
+The workbench includes every current approved source for that plan. It reports **disputed** when findings both support and contradict the criterion. Otherwise, any inconclusive finding yields **inconclusive**. If all findings agree, the result is **supported** or **contradicted**. For example, the 28-minute and 35-minute observations above yield a disputed assessment even if more runs meet the deadline.
+
+Use **Disputed assessments** to revisit approved disputes. **Revise assessment** updates the review notes through a separate proposal. A new approved source or a change to the requirement or plan retires the earlier assessment. Once current evidence is available, choose **Reassess evidence**. Earlier versions remain in mission history.
+
+Assessments appear in **Claims & evidence** and baseline exports. They summarize owner findings and never grant verification credit or override a calculated result.
+
 ### Inspect end-to-end traceability
 
 Open **Traceability** to see each active requirement's originating objectives, assigned functions, direct components and component paths through functions. Select a requirement row to inspect its direct parents and ancestor requirements; select a linked record to open its details. Search by ID or title, or show only rows with advisory findings.

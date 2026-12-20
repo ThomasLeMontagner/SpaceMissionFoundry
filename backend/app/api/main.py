@@ -15,6 +15,7 @@ from app.domain.requirement_checks import METRICS
 from app.domain.requirement_creation import RequirementDraft
 from app.domain.traceability import csv_report as traceability_csv
 from app.domain.traceability import report as traceability_report
+from app.domain.verification_assessment import AssessmentDraft, review_restored_assessments
 from app.domain.verification_evidence import EvidenceDraft, review_restored_evidence
 from app.domain.verification_planning import PlanDraft, review_restored_plans
 from app.orchestration.scenario import BRIEF
@@ -62,6 +63,10 @@ class ProposePlan(PlanDraft):
 
 
 class ProposeEvidence(EvidenceDraft):
+    revision: int = Field(ge=0)
+
+
+class ProposeAssessment(AssessmentDraft):
     revision: int = Field(ge=0)
 
 
@@ -170,6 +175,10 @@ def create_app(store=None):
     @app.post("/api/missions/{id}/requirements/{requirement_id}/verification-evidence")
     def propose_verification_evidence(id: str, requirement_id: str, body: ProposeEvidence):
         return service.propose_verification_evidence(id, requirement_id, body.revision, body)
+
+    @app.post("/api/missions/{id}/requirements/{requirement_id}/verification-assessment")
+    def propose_verification_assessment(id: str, requirement_id: str, body: ProposeAssessment):
+        return service.propose_verification_assessment(id, requirement_id, body.revision, body)
 
     def traceability_snapshot(id, revision):
         return (
@@ -431,6 +440,7 @@ def create_app(store=None):
             m.phase = "Ready for baseline"
         review_restored_plans(m, old)
         review_restored_evidence(m, old)
+        review_restored_assessments(m, old)
         for p in m.proposals.values():
             if p.status in ["submitted", "challenged"]:
                 p.target_revision = old.revision + 1

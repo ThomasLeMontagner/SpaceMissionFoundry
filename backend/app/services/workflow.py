@@ -5,6 +5,7 @@ from app.agents.definitions import AGENTS
 from app.agents.providers import provider
 from app.domain.models import Model, Operation, Proposal, Relation, now
 from app.domain.protocol import accept, validate
+from app.domain.verification_assessment import assessment_operation
 from app.domain.verification_evidence import evidence_operation
 from app.domain.verification_planning import plan_operation
 from app.engineering_tools.calculations import execute
@@ -617,6 +618,23 @@ class Workflow:
             operations=[evidence_operation(old, requirement_id, draft, proposal_id)],
             rationale=draft.rationale,
             expected_consequences="Records a source and owner assessment only. Approval leaves verification checks, selection and outstanding obligations unchanged.",
+            confidence=1,
+        )
+        return self._submit_verification(old, requirement_id, proposal)
+
+    def propose_verification_assessment(self, id, requirement_id, revision, draft):
+        old = self.store.get(id)
+        self.guard(old, revision)
+        self.no_pending(old)
+        operation = assessment_operation(old, requirement_id, draft)
+        proposal = Proposal(
+            agent="human",
+            proposal_type="verification assessment",
+            target_revision=old.revision,
+            operations=[operation],
+            evidence_references=list(operation.entity.data["evidence_revisions"]),
+            rationale=draft.rationale,
+            expected_consequences="Records the owner review of current sources. Calculated checks, outstanding obligations and concept selection remain unchanged.",
             confidence=1,
         )
         return self._submit_verification(old, requirement_id, proposal)
