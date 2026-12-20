@@ -8,7 +8,7 @@
 
 A local, model-centered conceptual mission engineering workbench. Six versioned discipline roles propose a wildfire-monitoring CubeSat concept, deterministic tools analyze approved inputs, and a human approves an immutable concept baseline.
 
-The reference workflow supports resource budgets, preliminary coverage and ground access, conditional data delivery, quantitative requirement checks, declared data-interface checks, saved sensitivity studies, baseline comparison and reversible mission archiving. See [setup](#run-without-docker), the [workflow walkthrough](#demonstrate-the-vertical-workflow), and [scope and limitations](#scope-and-limitations).
+The reference workflow supports resource budgets, preliminary coverage and ground access, conditional data delivery, quantitative requirement checks, verification planning, declared data-interface checks, saved sensitivity studies, baseline comparison and reversible mission archiving. See [setup](#run-without-docker), the [workflow walkthrough](#demonstrate-the-vertical-workflow), and [scope and limitations](#scope-and-limitations).
 
 ## Agent collaboration
 
@@ -233,6 +233,16 @@ Open **Architectures → Functions and physical responsibility**, choose a funct
 After approval, complete any requested impact review and recalculation. Requirements affected by the changed implementation return to partial scope and need renewed assessment. Parent/dependency links, other function content, history and existing baseline exports remain intact.
 
 The panel shows components and their assigned functions, plus advisory findings for missing, invalid or stale assignments. These structural checks do not prove that a component can implement a function. The reference architecture remains shared across candidates.
+
+### Plan requirement verification
+
+After approving the initial requirements, open **Verification planning** and select a requirement. Use **Unplanned** to find missing plans or **Unresolved checks** to see requirements without a passing result for the selected concept. Before concept selection, this filter includes a gap on either candidate.
+
+Choose a method and verification level. Describe what would count as success, which evidence you need, who will provide it, when it will be reviewed and why you chose the approach. For example, a latency test could require every image to arrive within 30 minutes and use synchronized acquisition and receipt logs as evidence.
+
+Click **Propose verification plan** and review the proposal above the workspace. Approve, reject or challenge it separately. Use **Revise plan** to change an approved plan. If the requirement changes, **Needs review** preserves the previous plan for reassessment after any impact review.
+
+Each plan covers the mission across both concepts. Approval records intended work only. It leaves the requirement, calculated checks, concept selection and outstanding verification obligations unchanged. Historical snapshots and baseline exports retain the plans they included.
 
 ### Inspect end-to-end traceability
 

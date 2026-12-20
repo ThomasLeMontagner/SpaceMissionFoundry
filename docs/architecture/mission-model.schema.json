@@ -42,6 +42,7 @@
             "ReviewFinding",
             "Risk",
             "VerificationItem",
+            "VerificationPlan",
             "AgentDefinition",
             "AgentRun",
             "ModelRevision",

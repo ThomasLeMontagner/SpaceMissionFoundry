@@ -38,6 +38,7 @@ def report(model):
         "Risk",
         "ReviewFinding",
         "VerificationItem",
+        "VerificationPlan",
         "Decision",
     ]
     for kind in groups:

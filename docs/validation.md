@@ -1,5 +1,13 @@
 # Validation record — 2026-09-09
 
+## Verification planning — 2026-12-20
+
+- The full SQLite run passed 327 tests and skipped one PostgreSQL-only test. After adding a restore regression, the planning and workflow suites passed 18 tests with the same skip. Both runs reported two existing test-client deprecation warnings.
+- All 28 targeted PostgreSQL tests passed across verification planning, traceability and requirement creation, including the restore regression. The isolated PostgreSQL 16 instance was migrated to head, limited to 20 connections and stopped after testing.
+- All 62 frontend unit tests and 24 browser tests passed. The browser workflow covered proposing and approving a plan, rejecting a revision, reloading the saved plan and preserving unverified checks. The approved plan layout was visually inspected.
+- TypeScript, the production build, Ruff lint and formatting, Prettier and whitespace checks passed. The local development server served the planning module and scenario API.
+- MF-REQ-033 and MF-REQ-034 cover mission-wide planning and revision-bound review. Tests establish workflow behavior only. No verification campaign or live AI provider was run.
+
 ## End-to-end traceability explorer — 2026-11-30
 
 - Full SQLite backend regression: **321 passed, one PostgreSQL-only skip** in 326.48 seconds.

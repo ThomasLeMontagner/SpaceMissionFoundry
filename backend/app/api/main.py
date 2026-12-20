@@ -15,6 +15,7 @@ from app.domain.requirement_checks import METRICS
 from app.domain.requirement_creation import RequirementDraft
 from app.domain.traceability import csv_report as traceability_csv
 from app.domain.traceability import report as traceability_report
+from app.domain.verification_planning import PlanDraft, review_restored_plans
 from app.orchestration.scenario import BRIEF
 from app.persistence.store import Store
 from app.reports.export import csv_export, report
@@ -52,6 +53,10 @@ class Command(Strict):
 
 
 class CreateRequirement(RequirementDraft):
+    revision: int = Field(ge=0)
+
+
+class ProposePlan(PlanDraft):
     revision: int = Field(ge=0)
 
 
@@ -152,6 +157,10 @@ def create_app(store=None):
     def create_requirement(id: str, body: CreateRequirement):
         draft = RequirementDraft.model_validate(body.model_dump(exclude={"revision"}))
         return service.create_requirement(id, body.revision, draft)
+
+    @app.post("/api/missions/{id}/requirements/{requirement_id}/verification-plan")
+    def propose_verification_plan(id: str, requirement_id: str, body: ProposePlan):
+        return service.propose_verification_plan(id, requirement_id, body.revision, body)
 
     def traceability_snapshot(id, revision):
         return (
@@ -411,6 +420,7 @@ def create_app(store=None):
         }
         if m.phase == "Baselined":
             m.phase = "Ready for baseline"
+        review_restored_plans(m, old)
         for p in m.proposals.values():
             if p.status in ["submitted", "challenged"]:
                 p.target_revision = old.revision + 1
