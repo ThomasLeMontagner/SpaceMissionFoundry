@@ -2,7 +2,7 @@
 
 ## System Requirements Specification
 
-**Version:** 0.32
+**Version:** 0.33
 
 **Status:** Requirements revision — initial bounded agent collaboration slice
 
@@ -307,6 +307,11 @@ Preliminary access scope for version 0.4: one shared circular orbit and nadir-ce
 | MF-EVD-008 | Imported text shall be treated as untrusted content and shall not be allowed to redefine agent instructions or permissions. | Must | Security test |
 | MF-EVD-009 | The owner shall be able to propose a source record for a current approved verification plan. Each record shall contain the source and version, location, excerpt or data reference, provenance, access date, trust assessment, finding against the success criterion and rationale. Approval shall be separate from submission and bound to the exact requirement and plan revisions. | Must | Test |
 | MF-EVD-010 | The workbench shall identify approved plans with missing or conflicting evidence, retain all reviewed sources, and distinguish earlier revisions from current evidence. Recording evidence shall preserve calculated checks, concept selection and outstanding obligations. Baseline exports shall retain the recorded sources and their revision links. | Must | Test |
+| MF-EVD-011 | Owners shall be able to propose and separately approve a criterion assessment with rationale, limitations and a follow-up action. The service shall bind the claim to the exact requirement, plan and complete set of current approved evidence revisions, derive its conclusion from their findings and revalidate the proposal at approval. | Must | Test |
+| MF-EVD-012 | The workbench shall identify outstanding and disputed assessments, show the sources reviewed and preserve earlier assessments when evidence or scope changes. Approval shall leave calculated checks, outstanding obligations and concept selection unchanged. Revision history and baseline exports shall retain the recorded assessment. | Must | Test |
+
+Verification assessments (v0.33) summarize owner findings for one mission-wide plan criterion. At least one current source is required. Opposing findings yield a disputed conclusion even if other findings are inconclusive. Otherwise any inconclusive finding makes the assessment inconclusive. Unanimous support or contradiction yields supported or contradicted respectively. These labels describe the recorded findings only. They confer no independent fact status or verification credit.
+
 
 Verification evidence scope (v0.32) covers owner-entered references for mission-wide plans. Owners classify each source as supporting, contradicting or inconclusive. A conflict requires at least one supporting and one contradicting record for the same current plan revision. The application preserves both accounts. It does not retrieve documents, assess source authenticity, infer semantic contradictions, or close verification obligations.
 

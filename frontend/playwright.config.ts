@@ -1,5 +1,15 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
+
+// Workers reload this config and inherit the runner's private database path.
+if (process.env.TEST_WORKER_INDEX === undefined) {
+  const dir = mkdtempSync(join(tmpdir(), "mission-foundry-e2e-"));
+  process.env.MF_PLAYWRIGHT_DB = `sqlite:///${join(dir, "test.db")}`;
+  process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
+}
+
 export default defineConfig({
   testDir: "./tests",
   timeout: 90000,
@@ -19,7 +29,8 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "cd ../backend && export DATABASE_URL=sqlite:////tmp/mission-foundry-iteration-e2e.db && ../.venv/bin/alembic upgrade head && ../.venv/bin/uvicorn app.api.main:app --port 8011",
+        "cd ../backend && ../.venv/bin/alembic upgrade head && ../.venv/bin/uvicorn app.api.main:app --port 8011",
+      env: { DATABASE_URL: process.env.MF_PLAYWRIGHT_DB! },
       url: "http://127.0.0.1:8011/api/scenario",
       reuseExistingServer: false,
     },

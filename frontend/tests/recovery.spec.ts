@@ -47,13 +47,14 @@ test("interrupted collaboration resumes its checkpoint after reload", async ({
     [
       "-c",
       `
+import os
 import sys
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 from app.persistence.store import Store
 from app.services.collaboration import get_run, record
 from app.services.run_budget import reserve
-store = Store("sqlite:////tmp/mission-foundry-iteration-e2e.db")
+store = Store(os.environ["MF_PLAYWRIGHT_DB"])
 old = store.get(sys.argv[1])
 model = old.model_copy(deep=True)
 run = get_run(model, sys.argv[2])

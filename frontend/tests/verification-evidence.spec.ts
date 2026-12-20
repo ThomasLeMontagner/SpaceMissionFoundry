@@ -1,9 +1,11 @@
-import { test, expect } from "@playwright/test";
+import {
+  test,
+  expect,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
 
-test("review conflicting references without changing calculated results", async ({
-  request,
-  page,
-}) => {
+async function evidenceMission(request: APIRequestContext, page: Page) {
   const name = "Evidence review " + Date.now();
   const scenario = await (await request.get("/api/scenario")).json();
   let m = await (
@@ -50,7 +52,7 @@ test("review conflicting references without changing calculated results", async 
     await panel.getByRole("button", { name: /req-latency/ }).click();
   }
   await open();
-  for (const finding of ["supports", "contradicts"]) {
+  async function addSource(finding: "supports" | "contradicts") {
     await button("Add evidence").click();
     const form = page.getByRole("form", { name: "New evidence record" });
     const source = finding === "supports" ? "Ground run 12" : "Ground run 13";
@@ -78,6 +80,16 @@ test("review conflicting references without changing calculated results", async 
       panel.locator(".source-entry summary").filter({ hasText: source }),
     ).toBeVisible();
   }
+  return { button, panel, open, addSource };
+}
+
+test("review conflicting references without changing calculated results", async ({
+  request,
+  page,
+}) => {
+  const { panel, open, addSource } = await evidenceMission(request, page);
+  await addSource("supports");
+  await addSource("contradicts");
   await open();
   await panel
     .getByLabel("Show requirements")
@@ -88,4 +100,57 @@ test("review conflicting references without changing calculated results", async 
   await panel.locator("summary").filter({ hasText: "Ground run 13" }).click();
   await expect(panel.getByText("35 minutes")).toBeVisible();
   await panel.screenshot({ path: "test-results/verification-evidence.png" });
+});
+
+test("a new source requires a fresh assessment covering both sides", async ({
+  request,
+  page,
+}) => {
+  const { button, panel, open, addSource } = await evidenceMission(
+    request,
+    page,
+  );
+  await addSource("supports");
+  const assessment = panel.getByRole("region", { name: "Evidence assessment" });
+  async function propose() {
+    await assessment
+      .getByLabel("Assessment rationale")
+      .fill("Compare acquisition and receipt timestamps");
+    await assessment.getByLabel("Limitations").fill("Bench conditions only");
+    await assessment
+      .getByLabel("Follow-up action")
+      .fill("Repeat with expected ground network load");
+    await button("Propose assessment").click();
+  }
+  await button("Assess evidence").click();
+  await propose();
+  const review = page.locator(".proposal");
+  await expect(review.getByText("supported", { exact: true })).toBeVisible();
+  await expect(assessment.getByText(/Approved assessment/)).toHaveCount(0);
+  await button("Approve verification assessment").click();
+  await expect(assessment.getByText(/Approved assessment/)).toBeVisible();
+  await addSource("contradicts");
+  await expect(
+    assessment.getByText("Previous assessment", { exact: true }),
+  ).toBeVisible();
+  await button("Reassess evidence").click();
+  await propose();
+  await expect(review.getByText("disputed", { exact: true })).toBeVisible();
+  await expect(review.getByRole("button", { name: /Ground run/ })).toHaveCount(
+    2,
+  );
+  await button("Approve verification assessment").click();
+  await expect(assessment.getByText("disputed", { exact: true })).toBeVisible();
+  await open();
+  await panel
+    .getByLabel("Show requirements")
+    .selectOption("Disputed assessments");
+  await expect(
+    assessment.getByRole("button", { name: /Ground run/ }),
+  ).toHaveCount(2);
+  await expect(panel.getByText("selective · unverified")).toBeVisible();
+  await expect(button("Revise assessment")).toBeEnabled();
+  await assessment.screenshot({
+    path: "test-results/verification-assessment.png",
+  });
 });

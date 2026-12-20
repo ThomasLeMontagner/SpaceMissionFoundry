@@ -1,5 +1,13 @@
 # Validation record — 2026-09-09
 
+## Verification assessments — 2026-12-20
+
+- The full SQLite suite passed 348 tests with one PostgreSQL-only skip. All 39 targeted PostgreSQL tests passed across assessments, evidence, planning and mission workflows. The isolated PostgreSQL 16 database was migrated to head with 20 connections and stopped after testing. Both runs reported two existing test-client deprecation warnings.
+- All 69 frontend unit tests passed. New coverage checks the review fields submitted to the API, source navigation, revision mismatches, read-only baselines and disputed assessments.
+- All 26 browser tests passed with two workers in 2.0 minutes. The assessment test verified approval, supersession after a contradicting source, reassessment and persistence after reload. The disputed assessment layout was visually inspected. An ambiguous test selector was narrowed to the exact heading. The recovery fixture and test server now share a private database per run, and cleanup was verified after exit.
+- TypeScript, the production build, Prettier, Ruff and whitespace checks passed. The local preview served the assessment module and exposed all three verification routes.
+- The specification and traceability matrix contain the same 236 unique requirement IDs. Version 0.33 adds MF-EVD-011 and MF-EVD-012. The conclusions describe recorded owner findings only. No test establishes source authenticity or mission feasibility.
+
 ## Verification evidence — 2026-12-20
 
 - The full SQLite suite passed 335 tests with one PostgreSQL-only skip. All 26 targeted PostgreSQL tests passed across evidence, planning and mission workflows. The isolated PostgreSQL 16 database was migrated to head with 20 connections and stopped after testing. Both runs reported two existing test-client deprecation warnings.

@@ -4,6 +4,7 @@ import { request, download, setToken, subscribe } from "./api";
 import TraceabilityView from "./TraceabilityView";
 import VerificationPlanning, { PlanSummary } from "./VerificationPlanning";
 import { EvidenceSummary } from "./VerificationEvidence";
+import { AssessmentSummary } from "./VerificationAssessment";
 import FunctionAllocation from "./FunctionAllocation";
 import CreateRequirement from "./CreateRequirement";
 import RequirementFormalization from "./RequirementFormalization";
@@ -26,6 +27,7 @@ type MissionSummary = {
 const verificationProposals = new Set([
   "verification plan",
   "verification evidence",
+  "verification assessment",
 ]);
 const tabs: Record<string, string[]> = {
   Overview: [],
@@ -312,6 +314,9 @@ export default function App() {
       ].includes(e.kind),
   );
   function proposal(p: Proposal) {
+    const sourceReview =
+      p.proposal_type === "verification evidence" ||
+      p.proposal_type === "verification assessment";
     return (
       <article
         className="proposal"
@@ -328,7 +333,7 @@ export default function App() {
         <h3>
           {p.proposal_type} <small> / {p.agent}</small>
         </h3>
-        {p.proposal_type !== "verification evidence" && <p>{p.rationale}</p>}
+        {!sourceReview && <p>{p.rationale}</p>}
         {p.operations.map((o) => (
           <div className="proposed-object" key={o.entity.id}>
             <button className="text-button" onClick={() => show(o.entity)}>
@@ -347,12 +352,23 @@ export default function App() {
                 <EvidenceSummary record={o.entity} />
               </>
             )}
+            {p.proposal_type === "verification assessment" && model && (
+              <AssessmentSummary
+                claim={o.entity}
+                model={model}
+                onInspect={(id) => show(model.entities[id])}
+              />
+            )}
             {o.action === "replace" && (
               <details className="change-comparison">
                 <summary>Compare proposed change</summary>
                 <div className="comparison">
                   <div>
-                    <b>Current accepted content</b>
+                    <b>
+                      {model?.entities[o.entity.id]?.state === "superseded"
+                        ? "Previous content"
+                        : "Current accepted content"}
+                    </b>
                     <pre>
                       {JSON.stringify(
                         {
@@ -389,9 +405,7 @@ export default function App() {
         )}
         <p className="muted">
           {p.expected_consequences}{" "}
-          {p.proposal_type !== "verification evidence" && (
-            <>· Confidence {p.confidence}</>
-          )}
+          {!sourceReview && <>· Confidence {p.confidence}</>}
         </p>
         <div className="actions">
           <button
