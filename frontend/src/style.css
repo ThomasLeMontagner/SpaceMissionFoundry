@@ -1004,3 +1004,141 @@ footer span {
   display: block;
   margin-top: 8px;
 }
+
+.planning,
+.plan-summary {
+  overflow-wrap: anywhere;
+}
+.planning > h2 {
+  margin-bottom: 8px;
+}
+.planning > p {
+  margin-top: 6px;
+  color: #48606e;
+}
+.plan-counts,
+.plan-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 14px 16px;
+  background: #edf5f4;
+  color: #234e4b;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.plan-counts span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-counts strong {
+  font-size: 21px;
+}
+.plan-pair,
+.plan-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.plan-layout {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+  align-items: start;
+}
+.plan-list {
+  display: grid;
+  gap: 8px;
+  max-height: 740px;
+  overflow-y: auto;
+  padding: 4px;
+  margin: -4px;
+}
+.plan-list button {
+  min-width: 0;
+  background: white;
+  border-color: #d3dee4;
+  color: #243c50;
+  text-align: left;
+  padding: 14px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.plan-list button:hover {
+  background: #f3f8f7;
+}
+.plan-list button[aria-pressed="true"] {
+  border-color: #227769;
+  background: #edf7f4;
+  box-shadow: inset 3px 0 #227769;
+}
+.plan-list .row,
+.plan-editor .row {
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.plan-list small {
+  color: #48606e;
+  font-weight: 500;
+}
+.plan-list button > small {
+  display: block;
+  margin-top: 6px;
+}
+.plan-editor h3 {
+  line-height: 1.45;
+}
+.plan-editor form {
+  margin-top: 16px;
+}
+.plan-editor .plan-pair label {
+  margin: 0;
+}
+.plan-editor details {
+  margin: 14px 0;
+  font-size: 14px;
+}
+.plan-editor summary {
+  cursor: pointer;
+  color: #12695e;
+}
+.plan-summary {
+  flex-basis: 100%;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.plan-summary > div {
+  display: contents;
+}
+.plan-summary dt {
+  color: #465f70;
+  font-weight: 600;
+}
+.plan-summary dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.plan-warning {
+  background: #fff3dc;
+  padding: 12px;
+  color: #735216;
+}
+@media (max-width: 990px) {
+  .plan-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-list {
+    max-height: 300px;
+  }
+}
+@media (max-width: 700px) {
+  .plan-pair,
+  .plan-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}

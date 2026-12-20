@@ -2,6 +2,7 @@ import RequirementCollaboration from "./RequirementCollaboration";
 import { useEffect, useState, useRef } from "react";
 import { request, download, setToken, subscribe } from "./api";
 import TraceabilityView from "./TraceabilityView";
+import VerificationPlanning, { PlanSummary } from "./VerificationPlanning";
 import FunctionAllocation from "./FunctionAllocation";
 import CreateRequirement from "./CreateRequirement";
 import RequirementFormalization from "./RequirementFormalization";
@@ -27,6 +28,7 @@ const tabs: Record<string, string[]> = {
   "Design inputs": ["Parameter"],
   Requirements: ["Objective", "Requirement"],
   Traceability: [],
+  "Verification planning": [],
   Architectures: ["ArchitectureAlternative", "Function", "Component"],
   Interfaces: ["Interface"],
   Budgets: ["Budget", "BudgetEntry", "AnalysisRun"],
@@ -233,7 +235,9 @@ export default function App() {
       });
       receiveModel(updated);
       const approvals =
-        path.endsWith("/decision") ||
+        (path.endsWith("/decision") &&
+          model?.proposals[path.split("/")[2]]?.proposal_type !==
+            "verification plan") ||
         path === "/review-impact" ||
         path === "/pause";
       if (
@@ -266,6 +270,13 @@ export default function App() {
   const open = objects.filter(
     (e) => e.kind === "ReviewFinding" && e.state === "open",
   );
+  const planReviewRef = useRef<HTMLElement>(null);
+  const pendingPlan = pending.find(
+    (p) => p.proposal_type === "verification plan",
+  );
+  useEffect(() => {
+    if (pendingPlan) planReviewRef.current?.focus();
+  }, [pendingPlan?.id]);
   const budgets = objects.filter(
     (e) =>
       e.kind === "Budget" &&
@@ -291,7 +302,14 @@ export default function App() {
   );
   function proposal(p: Proposal) {
     return (
-      <article className="proposal" key={p.id}>
+      <article
+        className="proposal"
+        key={p.id}
+        ref={
+          p.proposal_type === "verification plan" ? planReviewRef : undefined
+        }
+        tabIndex={-1}
+      >
         <div className="row">
           <span className="eyebrow">PENDING HUMAN DECISION</span>
           <Badge value={p.status} />
@@ -306,6 +324,9 @@ export default function App() {
               {o.entity.title}
             </button>
             <Badge value={o.entity.classification} />
+            {o.entity.kind === "VerificationPlan" && (
+              <PlanSummary plan={o.entity} proposal />
+            )}
             {o.action === "replace" && (
               <details className="change-comparison">
                 <summary>Compare proposed change</summary>
@@ -910,6 +931,15 @@ export default function App() {
                 onInspect={(id) => show(model.entities[id])}
               />
             )}
+            {tab === "Verification planning" && (
+              <VerificationPlanning
+                key={model.id}
+                model={model}
+                busy={busy || pending.length > 0}
+                act={act}
+                onInspect={(id) => show(model.entities[id])}
+              />
+            )}
             {tab === "Architectures" && (
               <FunctionAllocation
                 model={model}
@@ -1319,6 +1349,7 @@ export default function App() {
             )}
             {tab !== "Overview" &&
               tab !== "Traceability" &&
+              tab !== "Verification planning" &&
               tab !== "Agent collaboration" &&
               tab !== "Coverage & access" &&
               tab !== "Data delivery" &&

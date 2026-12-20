@@ -7,6 +7,7 @@ from app.domain.models import Classification, Proposal, now
 from app.domain.requirement_allocation import validate_allocations
 from app.domain.requirement_checks import Criterion
 from app.domain.requirement_links import validate_links
+from app.domain.verification_planning import validate_plan
 from app.engineering_tools.calculations import q
 
 
@@ -58,6 +59,8 @@ def validate(model, proposal: Proposal):
         from app.domain.requirement_creation import validate_creation
 
         validate_creation(model, proposal)
+    if proposal.proposal_type == "verification plan":
+        validate_plan(model, proposal)
     validate_links(model, proposal)
     validate_allocations(model, proposal)
     validate_functions(model, proposal)
@@ -71,15 +74,20 @@ def validate(model, proposal: Proposal):
     for op in proposal.operations:
         e = op.entity
         allowed = (
-            ["Assumption", "Requirement", "Parameter", "Interface", "Function"]
+            ["Assumption", "Requirement", "Parameter", "Interface", "Function", "VerificationPlan"]
             if human
             else AGENTS[proposal.agent].authority
         )
         if e.kind not in allowed or e.owner != proposal.agent:
             raise ValueError("Agent lacks authority for object or owner")
         if human and not (
-            (op.action == "replace" and proposal.proposal_type == "design change")
+            (
+                op.action == "replace"
+                and proposal.proposal_type == "design change"
+                and e.kind != "VerificationPlan"
+            )
             or (op.action == "add" and proposal.proposal_type == "manual requirement")
+            or proposal.proposal_type == "verification plan"
         ):
             raise ValueError("Human proposals require an owner edit or manual requirement workflow")
         if op.action == "add" and e.id in model.entities:
@@ -154,7 +162,10 @@ def invalidate_dependents(model, changed):
             and any(r.target in changed for r in e.relations)
         }
         for key in downstream:
-            model.entities[key].state = "stale"
+            # Retain earlier intentions for replanning without creating a new baseline gate.
+            model.entities[key].state = (
+                "superseded" if model.entities[key].kind == "VerificationPlan" else "stale"
+            )
             if (
                 model.entities[key].data.get("requirement")
                 or model.entities[key].data.get("check_type") == "interface_consistency"

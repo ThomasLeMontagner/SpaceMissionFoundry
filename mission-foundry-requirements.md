@@ -2,11 +2,11 @@
 
 ## System Requirements Specification
 
-**Version:** 0.30
+**Version:** 0.31
 
 **Status:** Requirements revision — initial bounded agent collaboration slice
 
-**Date:** 2026-11-30
+**Date:** 2026-12-20
 
 **Working description:** A multi-agent systems-engineering environment for designing space missions.
 
@@ -205,9 +205,10 @@ Priority uses **Must**, **Should**, and **Could**. “Must” requirements defin
 | MF-REQ-030 | The workbench shall show current/proposed allocations, target state and incoming requirements, with advisory missing/invalid/stale allocation findings. Allocation changes shall require renewed partial criterion scope and the existing impact/recalculation process; allocation shall not imply satisfaction, verification or candidate-specific applicability. | Must | Demonstration |
 | MF-REQ-031 | The system shall provide a revision-bound, read-only requirement traceability view showing direct parents, reachable originating objectives, ancestor requirements, explicit responsibility functions, direct components and component paths through functions, with cycle-safe structural findings. Parent allocations and legacy declarations shall not be inferred as explicit assignments. | Must | Test |
 | MF-REQ-032 | Owners shall be able to filter traceability rows, inspect referenced records and export the complete report as JSON or CSV for the displayed revision without modifying mission or baseline state. Exported reports shall distinguish structural reachability from satisfaction/verification, and CSV cells shall be protected against formula interpretation. | Must | Test |
+| MF-REQ-033 | The mission owner shall be able to propose one mission-wide verification plan per accepted requirement and revise it through separate human approval. Each plan shall identify the requirement and its revision, method, verification level, success criterion, required evidence, responsible person or role, review milestone and rationale. Rejection or challenge shall preserve the previously accepted plan. | Must | Test |
+| MF-REQ-034 | The workbench shall distinguish unplanned, planned and outdated requirements, filter unresolved candidate checks, and retain prior plans for reassessment when requirements change. Plan approval shall preserve calculation results, concept selection and outstanding obligations. Historical revisions and baseline exports shall retain the recorded plan. | Must | Test |
 
-
-
+Verification planning scope (v0.31) covers intended work across the reference concepts. The owner may choose analysis, test, inspection, demonstration or review at mission, system, subsystem or component level. The responsible party and milestone are descriptive. A plan neither runs a test nor supplies evidence. Missing or outdated plans are advisory. Existing approval gates still apply, including resolution of pending proposals before baselining.
 
 Traceability explorer scope (v0.30): active accepted/stale requirements are shown with transitive parent/objective reachability and explicit requirement-to-function/component plus function-to-component links. Direct assignments and two-hop component paths remain distinct. The view is mission-level and does not infer candidate scope, inherited allocations, satisfaction, verification, semantic completeness or physical adequacy. It reports cycles and invalid/stale references without mutating the graph. JSON includes explicit edges and record labels/states; CSV is a requirement-row summary. Exports contain all rows in the displayed revision, regardless of UI filters; historical snapshots are available through the revision query parameter.
 
@@ -541,7 +542,8 @@ The minimum shared model should contain the following entities:
 | Decision | Context, alternatives, rationale, authority, consequences, evidence, state. |
 | Issue/Finding | Severity, owner, affected objects, proposed resolution, lifecycle state. |
 | Risk | Cause, event, consequence, likelihood, severity, mitigation, residual risk. |
-| VerificationItem | Requirement, method, level, success criterion, evidence, status. |
+| VerificationPlan | Requirement ID and revision, method, level, success criterion, required evidence, responsible party, review milestone, rationale and lifecycle state. |
+| VerificationItem | Recorded verification check or obligation, with applicable subject, candidate, criterion, evidence and status. |
 | AgentRun | Agent/version, model, context references, tool calls, proposal, result, cost. |
 | Baseline | Name, immutable model revision, approval, contents, generated artifacts. |
 
