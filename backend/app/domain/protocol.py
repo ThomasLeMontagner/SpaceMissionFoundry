@@ -7,6 +7,7 @@ from app.domain.models import Classification, Proposal, now
 from app.domain.requirement_allocation import validate_allocations
 from app.domain.requirement_checks import Criterion
 from app.domain.requirement_links import validate_links
+from app.domain.verification_evidence import is_verification_evidence, validate_evidence
 from app.domain.verification_planning import validate_plan
 from app.engineering_tools.calculations import q
 
@@ -61,6 +62,8 @@ def validate(model, proposal: Proposal):
         validate_creation(model, proposal)
     if proposal.proposal_type == "verification plan":
         validate_plan(model, proposal)
+    if proposal.proposal_type == "verification evidence":
+        validate_evidence(model, proposal)
     validate_links(model, proposal)
     validate_allocations(model, proposal)
     validate_functions(model, proposal)
@@ -74,7 +77,15 @@ def validate(model, proposal: Proposal):
     for op in proposal.operations:
         e = op.entity
         allowed = (
-            ["Assumption", "Requirement", "Parameter", "Interface", "Function", "VerificationPlan"]
+            [
+                "Assumption",
+                "Requirement",
+                "Parameter",
+                "Interface",
+                "Function",
+                "VerificationPlan",
+                "Evidence",
+            ]
             if human
             else AGENTS[proposal.agent].authority
         )
@@ -84,10 +95,10 @@ def validate(model, proposal: Proposal):
             (
                 op.action == "replace"
                 and proposal.proposal_type == "design change"
-                and e.kind != "VerificationPlan"
+                and e.kind not in {"VerificationPlan", "Evidence"}
             )
             or (op.action == "add" and proposal.proposal_type == "manual requirement")
-            or proposal.proposal_type == "verification plan"
+            or proposal.proposal_type in {"verification plan", "verification evidence"}
         ):
             raise ValueError("Human proposals require an owner edit or manual requirement workflow")
         if op.action == "add" and e.id in model.entities:
@@ -118,6 +129,7 @@ def validate(model, proposal: Proposal):
             r.type == "evidenced_by"
             and r.target in model.entities
             and model.entities[r.target].kind == "Evidence"
+            and not is_verification_evidence(model.entities[r.target])
             for r in e.relations
         ):
             raise ValueError("Sourced facts require existing evidence")
@@ -164,7 +176,10 @@ def invalidate_dependents(model, changed):
         for key in downstream:
             # Retain earlier intentions for replanning without creating a new baseline gate.
             model.entities[key].state = (
-                "superseded" if model.entities[key].kind == "VerificationPlan" else "stale"
+                "superseded"
+                if model.entities[key].kind == "VerificationPlan"
+                or is_verification_evidence(model.entities[key])
+                else "stale"
             )
             if (
                 model.entities[key].data.get("requirement")

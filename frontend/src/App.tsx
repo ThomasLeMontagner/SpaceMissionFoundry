@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { request, download, setToken, subscribe } from "./api";
 import TraceabilityView from "./TraceabilityView";
 import VerificationPlanning, { PlanSummary } from "./VerificationPlanning";
+import { EvidenceSummary } from "./VerificationEvidence";
 import FunctionAllocation from "./FunctionAllocation";
 import CreateRequirement from "./CreateRequirement";
 import RequirementFormalization from "./RequirementFormalization";
@@ -22,6 +23,10 @@ type MissionSummary = {
   archived?: boolean;
 };
 
+const verificationProposals = new Set([
+  "verification plan",
+  "verification evidence",
+]);
 const tabs: Record<string, string[]> = {
   Overview: [],
   "Brief & assumptions": ["Mission", "Assumption"],
@@ -144,21 +149,26 @@ export default function App() {
     const previous = document.activeElement as HTMLElement | null;
     return () => previous?.focus();
   }, [!!detail]);
+  const listRequest = useRef(0);
   const loadList = async () => {
+    const requestId = ++listRequest.current;
     const [active, archived] = await Promise.all([
       request("/missions"),
       request("/missions?archived=true"),
     ]);
+    if (requestId !== listRequest.current) return;
     setList(active);
     setArchivedList(archived);
   };
   useEffect(() => {
-    Promise.all([request("/scenario"), loadList()])
-      .then(([s]) => {
-        setName(s.name);
-        setBrief(s.brief);
+    // A large mission history should not delay or overwrite the new brief.
+    request("/scenario")
+      .then((s) => {
+        setName((current) => current || s.name);
+        setBrief((current) => current || s.brief);
       })
       .catch((e) => setError(e.message));
+    loadList().catch((e) => setError(e.message));
   }, []);
   useEffect(() => {
     if (!model?.id) return;
@@ -236,8 +246,9 @@ export default function App() {
       receiveModel(updated);
       const approvals =
         (path.endsWith("/decision") &&
-          model?.proposals[path.split("/")[2]]?.proposal_type !==
-            "verification plan") ||
+          !verificationProposals.has(
+            model!.proposals[path.split("/")[2]]?.proposal_type,
+          )) ||
         path === "/review-impact" ||
         path === "/pause";
       if (
@@ -271,8 +282,8 @@ export default function App() {
     (e) => e.kind === "ReviewFinding" && e.state === "open",
   );
   const planReviewRef = useRef<HTMLElement>(null);
-  const pendingPlan = pending.find(
-    (p) => p.proposal_type === "verification plan",
+  const pendingPlan = pending.find((p) =>
+    verificationProposals.has(p.proposal_type),
   );
   useEffect(() => {
     if (pendingPlan) planReviewRef.current?.focus();
@@ -306,7 +317,7 @@ export default function App() {
         className="proposal"
         key={p.id}
         ref={
-          p.proposal_type === "verification plan" ? planReviewRef : undefined
+          verificationProposals.has(p.proposal_type) ? planReviewRef : undefined
         }
         tabIndex={-1}
       >
@@ -317,7 +328,7 @@ export default function App() {
         <h3>
           {p.proposal_type} <small> / {p.agent}</small>
         </h3>
-        <p>{p.rationale}</p>
+        {p.proposal_type !== "verification evidence" && <p>{p.rationale}</p>}
         {p.operations.map((o) => (
           <div className="proposed-object" key={o.entity.id}>
             <button className="text-button" onClick={() => show(o.entity)}>
@@ -326,6 +337,15 @@ export default function App() {
             <Badge value={o.entity.classification} />
             {o.entity.kind === "VerificationPlan" && (
               <PlanSummary plan={o.entity} proposal />
+            )}
+            {p.proposal_type === "verification evidence" && (
+              <>
+                <p className="evidence-criterion">
+                  <b>Success criterion</b> ·{" "}
+                  {model?.entities[o.entity.data.plan]?.data.success_criterion}
+                </p>
+                <EvidenceSummary record={o.entity} />
+              </>
             )}
             {o.action === "replace" && (
               <details className="change-comparison">
@@ -368,7 +388,10 @@ export default function App() {
           </p>
         )}
         <p className="muted">
-          {p.expected_consequences} · Confidence {p.confidence}
+          {p.expected_consequences}{" "}
+          {p.proposal_type !== "verification evidence" && (
+            <>· Confidence {p.confidence}</>
+          )}
         </p>
         <div className="actions">
           <button

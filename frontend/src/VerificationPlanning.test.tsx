@@ -136,3 +136,107 @@ test("empty, blank and pending plans cannot be submitted", () => {
   rerender(<VerificationPlanning {...props} busy model={model} />);
   expect(screen.getByText("Propose verification plan")).toBeDisabled();
 });
+
+function evidenceFixture() {
+  const model = fixture();
+  model.entities["verification-plan-latency"].id = "verification-plan-latency";
+  for (const [id, finding] of [
+    ["first", "supports"],
+    ["second", "contradicts"],
+  ]) {
+    model.entities[id] = {
+      ...model.entities.latency,
+      id,
+      kind: "Evidence",
+      state: "accepted",
+      data: {
+        record_type: "verification_evidence",
+        requirement: "latency",
+        requirement_revision: 5,
+        plan: "verification-plan-latency",
+        plan_revision: 8,
+        source: id + " archive",
+        locator: "Table 7",
+        finding,
+        excerpt: "<b>Untrusted observation</b>",
+        accessed_on: "2026-02-28",
+      },
+    };
+  }
+  return model;
+}
+
+test("only current opposing assessments conflict and earlier evidence remains readable", () => {
+  const model = evidenceFixture();
+  const props = { act: vi.fn(), onInspect: vi.fn(), busy: false };
+  const { rerender } = render(
+    <VerificationPlanning {...props} model={model} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Conflicting evidence");
+  fireEvent.change(screen.getByLabelText("Show requirements"), {
+    target: { value: "Conflicting evidence" },
+  });
+  model.entities.second.data.plan_revision = 7;
+  rerender(<VerificationPlanning {...props} model={model} />);
+  expect(
+    screen.getByText("No requirements match these filters."),
+  ).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Show requirements"), {
+    target: { value: "Planned" },
+  });
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText("Earlier evidence (1)"));
+  fireEvent.click(screen.getByText(/second archive · Table 7/));
+  expect(
+    screen
+      .getAllByText("<b>Untrusted observation</b>")
+      .some((el) => el.closest("details")?.open),
+  ).toBe(true);
+  expect(props.act).not.toHaveBeenCalled();
+});
+
+test("missing evidence excludes unplanned requirements and baselines remain read-only", () => {
+  const model = evidenceFixture();
+  model.entities.first.state = "superseded";
+  model.entities.second.data.requirement_revision = 4;
+  const props = { act: vi.fn(), onInspect: vi.fn(), busy: false };
+  const { rerender } = render(
+    <VerificationPlanning {...props} model={model} />,
+  );
+  fireEvent.change(screen.getByLabelText("Show requirements"), {
+    target: { value: "Missing evidence" },
+  });
+  expect(screen.queryByText("Operate for two years")).not.toBeInTheDocument();
+  expect(screen.getByText("Add evidence")).toBeEnabled();
+  expect(screen.getByText("Earlier evidence (2)")).toBeVisible();
+  rerender(
+    <VerificationPlanning
+      {...props}
+      model={{ ...model, baseline: "snapshot" }}
+    />,
+  );
+  expect(screen.queryByText("Add evidence")).not.toBeInTheDocument();
+  expect(screen.getByText("Earlier evidence (2)")).toBeVisible();
+});
+
+test("inconclusive sources are searchable without claiming verification", () => {
+  const model = evidenceFixture();
+  model.entities.first.data.finding = "inconclusive";
+  render(
+    <VerificationPlanning
+      model={model}
+      busy={true}
+      act={vi.fn()}
+      onInspect={vi.fn()}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("Search plans"), {
+    target: { value: "first archive" },
+  });
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(
+    screen.getByText(/first archive · Table 7/, { selector: "summary" }),
+  ).toHaveTextContent("Inconclusive");
+  expect(screen.getByText("Add evidence")).toBeDisabled();
+  expect(screen.getByText("wide · stale")).toBeVisible();
+});

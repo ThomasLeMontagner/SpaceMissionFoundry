@@ -2,7 +2,7 @@
 
 ## System Requirements Specification
 
-**Version:** 0.31
+**Version:** 0.32
 
 **Status:** Requirements revision — initial bounded agent collaboration slice
 
@@ -305,6 +305,11 @@ Preliminary access scope for version 0.4: one shared circular orbit and nadir-ce
 | MF-EVD-006 | An agent shall explicitly report missing evidence instead of inventing a citation or source. | Must | Test |
 | MF-EVD-007 | Changing or invalidating evidence shall mark dependent claims and decisions as potentially stale. | Must | Test |
 | MF-EVD-008 | Imported text shall be treated as untrusted content and shall not be allowed to redefine agent instructions or permissions. | Must | Security test |
+| MF-EVD-009 | The owner shall be able to propose a source record for a current approved verification plan. Each record shall contain the source and version, location, excerpt or data reference, provenance, access date, trust assessment, finding against the success criterion and rationale. Approval shall be separate from submission and bound to the exact requirement and plan revisions. | Must | Test |
+| MF-EVD-010 | The workbench shall identify approved plans with missing or conflicting evidence, retain all reviewed sources, and distinguish earlier revisions from current evidence. Recording evidence shall preserve calculated checks, concept selection and outstanding obligations. Baseline exports shall retain the recorded sources and their revision links. | Must | Test |
+
+Verification evidence scope (v0.32) covers owner-entered references for mission-wide plans. Owners classify each source as supporting, contradicting or inconclusive. A conflict requires at least one supporting and one contradicting record for the same current plan revision. The application preserves both accounts. It does not retrieve documents, assess source authenticity, infer semantic contradictions, or close verification obligations.
+
 
 ### 7.8 Trade studies and decisions
 

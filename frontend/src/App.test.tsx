@@ -31,6 +31,27 @@ test("classification badges distinguish calculations from assumptions", () => {
   expect(screen.getByText("Deterministic calculation")).toHaveClass("calc");
   expect(screen.getByText("Explicit assumption")).not.toHaveClass("calc");
 });
+test("scenario defaults load independently of saved missions and preserve an entered name", async () => {
+  let resolveScenario!: (value: object) => void;
+  const scenario = new Promise((resolve) => {
+    resolveScenario = resolve;
+  });
+  vi.mocked(request).mockImplementation((path) =>
+    path === "/scenario" ? scenario : new Promise(() => {}),
+  );
+  render(<App />);
+  fireEvent.change(screen.getByLabelText("Mission name"), {
+    target: { value: "New design" },
+  });
+  await act(async () =>
+    resolveScenario({
+      name: "Pyra",
+      brief: "A wildfire CubeSat mission brief for Europe.",
+    }),
+  );
+  expect(screen.getByLabelText("Mission name")).toHaveValue("New design");
+  expect(screen.getByRole("button", { name: /Create mission/ })).toBeEnabled();
+});
 test("creation validates brief and sends real request", async () => {
   render(<App />);
   await screen.findByDisplayValue("Pyra");

@@ -1,5 +1,9 @@
 import { useState } from "react";
 import type { Entity, Model } from "./types";
+import VerificationEvidence, {
+  evidenceByPlan,
+  evidenceForPlan,
+} from "./VerificationEvidence";
 
 const methods = ["analysis", "test", "inspection", "demonstration", "review"];
 const levels = ["mission", "system", "subsystem", "component"];
@@ -18,7 +22,11 @@ type Props = {
   onInspect: (id: string) => void;
 };
 
-function planningRow(model: Model, req: Entity) {
+function planningRow(
+  model: Model,
+  req: Entity,
+  sources: Map<string, Entity[]>,
+) {
   const item = model.entities[`verification-plan-${req.id}`];
   const plan = item?.kind === "VerificationPlan" ? item : undefined;
   const status = !plan
@@ -42,7 +50,15 @@ function planningRow(model: Model, req: Entity) {
     ({ candidate, result }) =>
       (!model.selected || candidate === model.selected) && result !== "pass",
   );
-  return { req, plan, status, checks, unresolved };
+  const evidence =
+    plan &&
+    evidenceForPlan(
+      sources.get(plan.id) ?? [],
+      req,
+      plan,
+      status === "Planned",
+    );
+  return { req, plan, status, checks, unresolved, evidence };
 }
 
 type Row = ReturnType<typeof planningRow>;
@@ -261,6 +277,15 @@ function PlanEditor({
           </div>
         </form>
       )}
+      {row.evidence && !editing && (
+        <VerificationEvidence
+          requirementId={req.id}
+          evidence={row.evidence}
+          editable={!locked && status === "Planned"}
+          busy={busy}
+          act={act}
+        />
+      )}
     </article>
   );
 }
@@ -270,18 +295,29 @@ export default function VerificationPlanning(props: Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All requirements");
   const [selected, setSelected] = useState("");
+  const sources = evidenceByPlan(model);
   const rows = Object.values(model.entities)
     .filter(
       (e) =>
         e.kind === "Requirement" && ["accepted", "stale"].includes(e.state),
     )
-    .map((req) => planningRow(model, req));
+    .map((req) => planningRow(model, req, sources));
   const visible = rows.filter(
-    ({ req, plan, status, unresolved }) =>
+    ({ req, plan, status, unresolved, evidence }) =>
       (filter === "All requirements" ||
         filter === status ||
+        (filter === "Missing evidence" &&
+          status === "Planned" &&
+          !evidence?.current.length) ||
+        (filter === "Conflicting evidence" && evidence?.conflict) ||
         (filter === "Unresolved checks" && unresolved)) &&
-      [req.id, req.title, plan?.data.responsible, plan?.data.method]
+      [
+        req.id,
+        req.title,
+        plan?.data.responsible,
+        plan?.data.method,
+        ...(evidence?.current.map((e) => e.data.source) ?? []),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -315,7 +351,7 @@ export default function VerificationPlanning(props: Props) {
               <input
                 type="search"
                 value={query}
-                placeholder="Requirement, person, role or method"
+                placeholder="Requirement, person, role, method or source"
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
@@ -325,14 +361,23 @@ export default function VerificationPlanning(props: Props) {
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
               >
-                {["All requirements", ...states, "Unresolved checks"].map(
-                  (option) => (
-                    <option key={option}>{option}</option>
-                  ),
-                )}
+                {[
+                  "All requirements",
+                  ...states,
+                  "Unresolved checks",
+                  "Missing evidence",
+                  "Conflicting evidence",
+                ].map((option) => (
+                  <option key={option}>{option}</option>
+                ))}
               </select>
             </label>
           </div>
+          {filter === "Missing evidence" && (
+            <p>
+              Only current approved plans without an approved source are shown.
+            </p>
+          )}
           {filter === "Unresolved checks" && (
             <p>
               Includes missing, stale, failed and unverified checks for{" "}
@@ -345,7 +390,7 @@ export default function VerificationPlanning(props: Props) {
           {active ? (
             <div className="plan-layout">
               <div className="plan-list">
-                {visible.map(({ req, plan, status }) => (
+                {visible.map(({ req, plan, status, evidence }) => (
                   <button
                     key={req.id}
                     aria-pressed={active.req.id === req.id}
@@ -370,7 +415,19 @@ export default function VerificationPlanning(props: Props) {
                     {plan && (
                       <small>
                         {plan.data.method} · {plan.data.responsible}
+                        {status === "Planned" && evidence && (
+                          <>
+                            {" "}
+                            · {evidence.current.length}{" "}
+                            {evidence.current.length === 1
+                              ? "source"
+                              : "sources"}
+                          </>
+                        )}
                       </small>
+                    )}
+                    {evidence?.conflict && (
+                      <span className="badge stale">Conflicting evidence</span>
                     )}
                   </button>
                 ))}

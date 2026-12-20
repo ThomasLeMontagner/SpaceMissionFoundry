@@ -1,5 +1,13 @@
 # Validation record — 2026-09-09
 
+## Verification evidence — 2026-12-20
+
+- The full SQLite suite passed 335 tests with one PostgreSQL-only skip. All 26 targeted PostgreSQL tests passed across evidence, planning and mission workflows. The isolated PostgreSQL 16 database was migrated to head with 20 connections and stopped after testing. Both runs reported two existing test-client deprecation warnings.
+- All 66 frontend unit tests passed. Coverage includes filtering, conflicting and inconclusive findings, inert excerpt rendering, earlier source revisions, read-only baselines and mission brief initialization while saved missions load.
+- All 25 browser tests passed with two workers in 3.8 minutes after decoupling brief initialization from saved-mission loading. The first run exposed a startup timeout in the existing mission workflow. The new browser workflow submitted two opposing findings, checked their separate approval, reopened the mission and inspected the conflict alongside unchanged calculated checks. The expanded source view was visually inspected.
+- TypeScript, the production build, Prettier, Ruff and whitespace checks passed. The local preview served both verification endpoints and the scenario API.
+- Specification v0.32 adds MF-EVD-009 and MF-EVD-010. The tests cover owner-entered references only. No external documents were fetched, no model provider was called and no engineering result was certified.
+
 ## Verification planning — 2026-12-20
 
 - The full SQLite run passed 327 tests and skipped one PostgreSQL-only test. After adding a restore regression, the planning and workflow suites passed 18 tests with the same skip. Both runs reported two existing test-client deprecation warnings.
