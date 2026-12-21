@@ -264,6 +264,16 @@ Use **Disputed assessments** to revisit approved disputes. **Revise assessment**
 
 Assessments appear in **Claims & evidence** and baseline exports. They summarize owner findings and never grant verification credit or override a calculated result.
 
+### Follow up on an assessment
+
+In **Verification planning**, select a requirement with a current approved assessment and click **Raise finding**. Describe the issue and choose a severity. The form suggests the responsible person or role and review point from the plan, plus the follow-up action from the assessment. Edit these details as needed, then click **Open finding**.
+
+Select **Manage in Conflicts & review** or open **Conflicts & review** from the sidebar. Choose a finding and a **Review action**. Propose a resolution, then accept it or return it for revision. You can record verification and closure separately. Expand **Finding history** to see who made each decision, when and why.
+
+An open **critical** finding blocks baseline approval, even after someone proposes a resolution or the evidence changes. Accept the resolution or select **Waive finding**, explain the residual risk and explicitly confirm the waiver. Reopening the finding restores the block. Only noncritical findings can be rejected.
+
+The Mission Owner records these actions. Assignment identifies who should follow up and grants no account permissions. Each finding keeps the original assessment revision. Resolving a finding leaves the requirement's verification result unchanged.
+
 ### Inspect end-to-end traceability
 
 Open **Traceability** to see each active requirement's originating objectives, assigned functions, direct components and component paths through functions. Select a requirement row to inspect its direct parents and ancestor requirements; select a linked record to open its details. Search by ID or title, or show only rows with advisory findings.

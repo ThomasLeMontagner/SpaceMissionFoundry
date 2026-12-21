@@ -1,5 +1,9 @@
 import { useState } from "react";
 import type { Entity, Model } from "./types";
+import {
+  RaiseAssessmentFinding,
+  isAssessmentFinding,
+} from "./AssessmentFindings";
 import VerificationAssessment, {
   assessmentFor,
 } from "./VerificationAssessment";
@@ -23,6 +27,7 @@ type Props = {
   busy: boolean;
   act: (path: string, body: object) => Promise<void>;
   onInspect: (id: string) => void;
+  onReview?: () => void;
 };
 
 function planningRow(
@@ -99,6 +104,7 @@ function PlanEditor({
   busy,
   act,
   onInspect,
+  onReview,
 }: Props & { row: Row }) {
   const { req, plan, status, checks } = row;
   const [editing, setEditing] = useState(!plan);
@@ -301,6 +307,16 @@ function PlanEditor({
           busy={busy}
           act={act}
           onInspect={onInspect}
+        />
+      )}
+      {row.assessment?.current && row.assessment.claim && !editing && (
+        <RaiseAssessmentFinding
+          key={`${row.assessment.claim.revision}:${Object.values(model.entities).filter(isAssessmentFinding).length}`}
+          model={model}
+          claim={row.assessment.claim}
+          busy={busy}
+          act={act}
+          onReview={onReview}
         />
       )}
     </article>

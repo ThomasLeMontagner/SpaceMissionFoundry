@@ -1,5 +1,14 @@
 # Validation record — 2026-09-09
 
+## Assessment findings — 2026-12-20
+
+- The full SQLite suite passed 352 tests with one PostgreSQL-only skip. All 36 targeted tests for findings, assessments, evidence and workflow passed on an isolated PostgreSQL 16 instance after migration. The backend runs emitted two existing test-client deprecation warnings.
+- All 72 frontend unit tests passed. Coverage includes prefilled assignment, stale assessments, read-only snapshots, action availability and clearing waiver confirmation when switching actions.
+- All 27 Playwright tests passed with two workers in 2.8 minutes. The new test raised a critical issue, checked explicit waiver confirmation, reloaded the mission, inspected the stored rationale and reopened the finding.
+- API tests exercised resolution, return, verification, closure, rejection, waiver, reopening, immutable history, export and critical baseline blocking across an evidence change. The owner workflow cannot modify independent review findings.
+- TypeScript, the production build, Prettier, Ruff and whitespace checks passed. The local preview served both new endpoints in its API schema, the scenario and the assessment findings component.
+- Version 0.34 adds MF-REV-009 and MF-REV-010. The specification and traceability matrix contain the same 238 unique requirement IDs. The tests cover owner decisions and grant no technical verification credit.
+
 ## Verification assessments — 2026-12-20
 
 - The full SQLite suite passed 348 tests with one PostgreSQL-only skip. All 39 targeted PostgreSQL tests passed across assessments, evidence, planning and mission workflows. The isolated PostgreSQL 16 database was migrated to head with 20 connections and stopped after testing. Both runs reported two existing test-client deprecation warnings.

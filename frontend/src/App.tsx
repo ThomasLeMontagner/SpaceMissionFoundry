@@ -3,6 +3,10 @@ import { useEffect, useState, useRef } from "react";
 import { request, download, setToken, subscribe } from "./api";
 import TraceabilityView from "./TraceabilityView";
 import VerificationPlanning, { PlanSummary } from "./VerificationPlanning";
+import AssessmentFindings, {
+  blocksBaseline,
+  isAssessmentFinding,
+} from "./AssessmentFindings";
 import { EvidenceSummary } from "./VerificationEvidence";
 import { AssessmentSummary } from "./VerificationAssessment";
 import FunctionAllocation from "./FunctionAllocation";
@@ -281,8 +285,11 @@ export default function App() {
       )
     : [];
   const open = objects.filter(
-    (e) => e.kind === "ReviewFinding" && e.state === "open",
+    (e) =>
+      (e.kind === "ReviewFinding" && e.state === "open") ||
+      (isAssessmentFinding(e) && e.state === "proposed"),
   );
+  const blockingFindings = objects.filter(blocksBaseline);
   const planReviewRef = useRef<HTMLElement>(null);
   const pendingPlan = pending.find((p) =>
     verificationProposals.has(p.proposal_type),
@@ -968,8 +975,18 @@ export default function App() {
                 onInspect={(id) => show(model.entities[id])}
               />
             )}
+            {tab === "Conflicts & review" && (
+              <AssessmentFindings
+                key={model.id}
+                model={model}
+                busy={busy || pending.length > 0}
+                act={act}
+                onInspect={(id) => show(model.entities[id])}
+              />
+            )}
             {tab === "Verification planning" && (
               <VerificationPlanning
+                onReview={() => setTab("Conflicts & review")}
                 key={model.id}
                 model={model}
                 busy={busy || pending.length > 0}
@@ -1187,6 +1204,22 @@ export default function App() {
                     </>
                   ) : model.phase === "Ready for baseline" ? (
                     <>
+                      {blockingFindings.length > 0 && (
+                        <div className="plan-warning">
+                          Baseline approval is blocked by{" "}
+                          {blockingFindings.length} critical assessment{" "}
+                          {blockingFindings.length === 1
+                            ? "finding"
+                            : "findings"}
+                          .{" "}
+                          <button
+                            className="text-button"
+                            onClick={() => setTab("Conflicts & review")}
+                          >
+                            Review blocking findings
+                          </button>
+                        </div>
+                      )}
                       <p>
                         Independent review verified the evidence correction.
                         Delivery latency, coverage, detection sensitivity,
@@ -1209,7 +1242,9 @@ export default function App() {
                         recorded residual risks and verification obligations.
                       </label>
                       <button
-                        disabled={!confirm || busy}
+                        disabled={
+                          !confirm || busy || blockingFindings.length > 0
+                        }
                         onClick={() =>
                           act("/baseline", {
                             name: baselineName,
@@ -1431,7 +1466,9 @@ export default function App() {
                             </span>
                             <Badge value={e.state} />
                           </div>
-                          <h3>{e.title}</h3>
+                          <h3>
+                            {isAssessmentFinding(e) ? e.data.issue : e.title}
+                          </h3>
                           {e.kind === "Requirement" && (
                             <p>
                               {e.data.criterion

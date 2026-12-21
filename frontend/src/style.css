@@ -1203,3 +1203,33 @@ footer span {
 .assessment-summary dd strong {
   text-transform: capitalize;
 }
+
+.raise-finding,
+.finding-actions {
+  border-top: 1px solid #d5e0e6;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.raise-finding .text-button {
+  margin-bottom: 12px;
+}
+.assessment-findings {
+  overflow-wrap: anywhere;
+}
+.assessment-findings .row {
+  margin-top: 20px;
+}
+.assessment-findings h3 {
+  margin: 12px 0;
+}
+.assessment-findings details {
+  margin: 16px 0;
+}
+.assessment-findings summary {
+  cursor: pointer;
+  color: #12695e;
+}
+.assessment-findings .timeline p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}

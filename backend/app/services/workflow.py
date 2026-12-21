@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from app.agents.definitions import AGENTS
 from app.agents.providers import provider
+from app.domain.assessment_findings import apply_action, is_assessment_finding, raise_finding
 from app.domain.models import Model, Operation, Proposal, Relation, now
 from app.domain.protocol import accept, validate
 from app.domain.verification_assessment import assessment_operation
@@ -495,6 +496,11 @@ class Workflow:
             if e.data.get("check_type") == "interface_consistency"
             and e.data.get("status") != "pass"
         ]
+        d.data["assessment_findings"] = [
+            {"id": e.id, "state": e.state, "severity": e.data["severity"]}
+            for e in m.entities.values()
+            if is_assessment_finding(e)
+        ]
         b = entity(
             m.baseline,
             "Baseline",
@@ -638,6 +644,29 @@ class Workflow:
             confidence=1,
         )
         return self._submit_verification(old, requirement_id, proposal)
+
+    def raise_assessment_finding(self, id, requirement_id, body):
+        old = self.store.get(id)
+        self.guard(old, body.revision)
+        self.no_pending(old)
+        updated = old.model_copy(deep=True)
+        finding = raise_finding(updated, requirement_id, body)
+        return self.store.save(
+            updated,
+            "human",
+            f"Raised {body.severity} finding {finding.id} for {requirement_id}",
+            old,
+        )
+
+    def act_on_finding(self, id, finding_id, body):
+        old = self.store.get(id)
+        self.guard(old, body.revision)
+        self.no_pending(old)
+        updated = old.model_copy(deep=True)
+        apply_action(updated, finding_id, body)
+        return self.store.save(
+            updated, "human", f"{body.action.title()} {finding_id}: {body.reason}", old
+        )
 
     def _submit_verification(self, old, requirement_id, proposal):
         validate(old, proposal)

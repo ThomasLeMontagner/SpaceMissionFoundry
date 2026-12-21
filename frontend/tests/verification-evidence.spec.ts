@@ -154,3 +154,64 @@ test("a new source requires a fresh assessment covering both sides", async ({
     path: "test-results/verification-assessment.png",
   });
 });
+
+test("open a critical assessment finding and explicitly waive it after review", async ({
+  request,
+  page,
+}) => {
+  const { button, panel, open, addSource } = await evidenceMission(
+    request,
+    page,
+  );
+  await addSource("contradicts");
+  await button("Assess evidence").click();
+  const assessment = panel.getByRole("region", { name: "Evidence assessment" });
+  await assessment
+    .getByLabel("Assessment rationale")
+    .fill("Recorded latency exceeded 30 minutes");
+  await assessment.getByLabel("Limitations").fill("Only one run");
+  await assessment
+    .getByLabel("Follow-up action")
+    .fill("Repeat with normal load");
+  await button("Propose assessment").click();
+  await button("Approve verification assessment").click();
+  await button("Raise finding").click();
+  const form = panel.getByRole("form", { name: "New assessment finding" });
+  await form.getByLabel("Issue").fill("Receipt was five minutes late");
+  await form.getByLabel("Severity").selectOption("critical");
+  await expect(form.getByLabel("Responsible person or role")).toHaveValue(
+    "Ground team",
+  );
+  await expect(form.getByLabel("Proposed resolution")).toHaveValue(
+    "Repeat with normal load",
+  );
+  await button("Open finding").click();
+  await button("Manage in Conflicts & review →").click();
+  const review = page.getByRole("region", { name: "Assessment findings" });
+  await expect(review.getByText(/Baseline approval is blocked/)).toBeVisible();
+  await review.getByLabel("Review action").selectOption("waive");
+  await review
+    .getByLabel("Decision rationale")
+    .fill("Accept delay during the conceptual study only");
+  await expect(button("Waive finding")).toBeDisabled();
+  await review.getByRole("checkbox", { name: /explicitly waive/ }).check();
+  await button("Waive finding").click();
+  await expect(
+    review.getByText("critical · waived", { exact: true }),
+  ).toBeVisible();
+  await open();
+  await button("Conflicts & review").click();
+  await review.getByText("Finding history (2)").click();
+  await expect(
+    review.getByText("Accept delay during the conceptual study only"),
+  ).toBeVisible();
+  await review.getByLabel("Review action").selectOption("reopen");
+  await review
+    .getByLabel("Decision rationale")
+    .fill("Revisit the timing before the next test");
+  await button("Reopen finding").click();
+  await expect(
+    review.getByText("critical · open", { exact: true }),
+  ).toBeVisible();
+  await review.screenshot({ path: "test-results/assessment-findings.png" });
+});

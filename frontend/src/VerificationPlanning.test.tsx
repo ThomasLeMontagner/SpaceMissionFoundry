@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import VerificationPlanning from "./VerificationPlanning";
+import AssessmentFindings, { blocksBaseline } from "./AssessmentFindings";
 import type { Model } from "./types";
 
 function fixture() {
@@ -321,6 +322,7 @@ test("disputed assessment links to exact source revisions and is read-only on a 
     <VerificationPlanning model={{ ...model, baseline: "saved" }} {...props} />,
   );
   expect(screen.queryByText("Propose assessment")).not.toBeInTheDocument();
+  expect(screen.queryByText("Raise finding")).not.toBeInTheDocument();
   expect(screen.getByText("Request more data")).toBeVisible();
 });
 
@@ -339,10 +341,131 @@ test("a changed source revision cannot inherit the prior assessment", () => {
     target: { value: "Awaiting assessment" },
   });
   fireEvent.click(screen.getByText("Previous assessment"));
+  expect(screen.queryByText("Raise finding")).not.toBeInTheDocument();
   expect(screen.getByText("first · r5 (historical)")).toBeVisible();
   expect(
     screen.queryByRole("button", { name: /first archive · Table 7 · r5/ }),
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByText("Reassess evidence"));
   expect(screen.getByLabelText("Limitations")).toHaveValue("");
+});
+
+test("open a finding using the plan assignment and approved follow-up", () => {
+  const model = assessedFixture();
+  const act = vi.fn();
+  render(
+    <VerificationPlanning
+      model={model}
+      busy={false}
+      act={act}
+      onInspect={vi.fn()}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("Show requirements"), {
+    target: { value: "Disputed assessments" },
+  });
+  fireEvent.click(screen.getByText("Raise finding"));
+  fireEvent.change(screen.getByLabelText("Issue"), {
+    target: { value: "Delay under load" },
+  });
+  fireEvent.click(screen.getByText("Open finding"));
+  expect(act).toHaveBeenCalledWith(
+    "/requirements/latency/assessment-findings",
+    {
+      issue: "Delay under load",
+      responsible: "Ground team",
+      review_point: "Acceptance",
+      severity: "major",
+      proposed_resolution: "Request more data",
+    },
+  );
+});
+
+function findingFixture() {
+  const model = assessedFixture();
+  const claim = model.entities["verification-assessment-latency"];
+  model.entities.issue = {
+    ...claim,
+    id: "issue",
+    kind: "ReviewFinding",
+    state: "open",
+    data: {
+      record_type: "assessment_finding",
+      requirement: "latency",
+      assessment: claim.id,
+      assessment_revision: 11,
+      criterion: "Within deadline",
+      conclusion: "disputed",
+      severity: "critical",
+      issue: "Delay under load",
+      history: [],
+      available_actions: ["propose", "waive"],
+    },
+  };
+  return model;
+}
+
+test("waiver confirmation is explicit and cleared on an action change", () => {
+  const model = findingFixture();
+  const act = vi.fn();
+  render(
+    <AssessmentFindings
+      model={model}
+      act={act}
+      busy={false}
+      onInspect={vi.fn()}
+    />,
+  );
+  const select = screen.getByLabelText("Review action");
+  expect(screen.queryByText("Reject finding")).not.toBeInTheDocument();
+  fireEvent.change(select, { target: { value: "waive" } });
+  fireEvent.change(screen.getByLabelText("Decision rationale"), {
+    target: { value: "Study only" },
+  });
+  const submit = screen.getByRole("button", { name: "Waive finding" });
+  expect(submit).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(submit).toBeEnabled();
+  fireEvent.change(select, { target: { value: "propose" } });
+  expect(screen.getByLabelText("Resolution for review")).toHaveValue("");
+  fireEvent.change(screen.getByLabelText("Resolution for review"), {
+    target: { value: "Retest under load" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Propose resolution" }));
+  expect(act).toHaveBeenCalledWith("/assessment-findings/issue/actions", {
+    action: "propose",
+    reason: "Retest under load",
+    confirm_waiver: false,
+  });
+});
+
+test("earlier assessments keep their blockers and cannot be edited on a baseline", () => {
+  const model = findingFixture();
+  model.entities["verification-assessment-latency"].revision++;
+  const item = model.entities.issue;
+  item.state = "proposed";
+  expect(blocksBaseline(item)).toBe(true);
+  expect(blocksBaseline({ ...item, state: "resolved" })).toBe(false);
+  expect(
+    blocksBaseline({ ...item, data: { ...item.data, severity: "major" } }),
+  ).toBe(false);
+  const props = { act: vi.fn(), onInspect: vi.fn() };
+  const { rerender } = render(
+    <AssessmentFindings model={model} busy {...props} />,
+  );
+  expect(screen.getByLabelText("Review action")).toBeDisabled();
+  expect(screen.getByText(/earlier assessment/)).toBeVisible();
+  expect(
+    screen.queryByText("Inspect source assessment"),
+  ).not.toBeInTheDocument();
+  item.state = "waived";
+  rerender(
+    <AssessmentFindings
+      model={{ ...model, baseline: "saved" }}
+      busy={false}
+      {...props}
+    />,
+  );
+  expect(screen.queryByLabelText("Review action")).not.toBeInTheDocument();
+  expect(screen.getByText("critical · waived")).toBeVisible();
 });
