@@ -1,4 +1,5 @@
 from app.agents.definitions import AGENTS
+from app.domain.assessment_findings import is_assessment_finding
 from app.domain.engineering_inputs import validate_inputs
 from app.domain.formalization import Formalization
 from app.domain.function_allocation import reset_scope, validate_functions
@@ -186,6 +187,9 @@ def invalidate_dependents(model, changed):
             for e in model.entities.values()
             if e.id not in visited
             and e.kind not in ["Baseline", "AgentRun", "AgentDefinition"]
+            # Findings address a pinned assessment revision. Recalculation must
+            # never retire an unresolved critical issue when its source changes.
+            and not is_assessment_finding(e)
             and e.state != "superseded"
             and any(r.target in changed for r in e.relations)
         }

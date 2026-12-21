@@ -2,7 +2,7 @@
 
 ## System Requirements Specification
 
-**Version:** 0.33
+**Version:** 0.34
 
 **Status:** Requirements revision — initial bounded agent collaboration slice
 
@@ -341,6 +341,8 @@ Verification evidence scope (v0.32) covers owner-entered references for mission-
 | MF-REV-006 | The MVP shall support a Mission Concept Review and a Preliminary Design Review–style gate. | Must | Demonstration |
 | MF-REV-007 | The user shall be able to resolve, reject, waive, reopen, and close a finding while preserving its history. | Must | Demonstration |
 | MF-REV-008 | The system shall present unresolved disagreements and the arguments of each relevant discipline to the human decision-maker. | Must | Demonstration |
+| MF-REV-009 | The Mission Owner shall be able to raise a finding against a current approved verification assessment, recording the issue, severity, responsible person or role, review point and proposed resolution. The system shall retain the original criterion, conclusion and assessment revision. | Must | Test |
+| MF-REV-010 | The system shall preserve each assessment finding and its action history across evidence and assessment changes. A critical finding shall block approval while open or awaiting resolution acceptance, including after reopening. Only an accepted resolution or explicit, justified owner waiver shall clear this block. Baseline decisions shall record each finding's ID, severity and state. | Must | Test |
 
 ### 7.10 Baselines and configuration management
 
@@ -570,6 +572,8 @@ The minimum shared model should contain the following entities:
 ### 10.3 Issue or finding
 
 `Open → Assigned → Resolution proposed → Resolved → Verified → Closed`, with a controlled `Waived` state.
+
+For owner-raised assessment findings (v0.34), assignment occurs at opening. The owner can return a proposed resolution for revision or accept it, then record verification and closure separately. The owner can reject a noncritical open finding or explicitly waive an open finding or proposed resolution. Resolved, verified, closed, rejected and waived findings can be reopened. Each action records the actor, time, revision, resulting state and rationale. These decisions grant no verification credit to the requirement.
 
 ### 10.4 Mission design
 

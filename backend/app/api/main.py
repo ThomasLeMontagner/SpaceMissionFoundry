@@ -9,6 +9,7 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import Field
 from sqlalchemy.exc import OperationalError
 
+from app.domain.assessment_findings import FindingAction, RaiseFinding
 from app.domain.function_allocation import report as function_allocation_report
 from app.domain.models import Model, Proposal, Strict
 from app.domain.requirement_checks import METRICS
@@ -179,6 +180,14 @@ def create_app(store=None):
     @app.post("/api/missions/{id}/requirements/{requirement_id}/verification-assessment")
     def propose_verification_assessment(id: str, requirement_id: str, body: ProposeAssessment):
         return service.propose_verification_assessment(id, requirement_id, body.revision, body)
+
+    @app.post("/api/missions/{id}/requirements/{requirement_id}/assessment-findings")
+    def raise_assessment_finding(id: str, requirement_id: str, body: RaiseFinding):
+        return service.raise_assessment_finding(id, requirement_id, body)
+
+    @app.post("/api/missions/{id}/assessment-findings/{finding_id}/actions")
+    def act_on_finding(id: str, finding_id: str, body: FindingAction):
+        return service.act_on_finding(id, finding_id, body)
 
     def traceability_snapshot(id, revision):
         return (
