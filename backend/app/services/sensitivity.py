@@ -5,8 +5,9 @@ from typing import Literal
 
 from pydantic import Field
 
+from app.contracts import Payload
 from app.domain.engineering_inputs import Quantity, validate_inputs
-from app.domain.models import Strict, now
+from app.domain.models import Model, Strict, now
 from app.engineering_tools.calculations import execute, q
 from app.engineering_tools.delivery import assess_deadline
 
@@ -29,7 +30,7 @@ class Study(Strict):
     deadline: Quantity | None = None
 
 
-def study(model, request: Study):
+def study(model: Model, request: Study) -> Payload:
     if model.revision != request.revision:
         raise ValueError("Mission changed; reload before running a sensitivity study")
     candidate = request.candidate
@@ -65,7 +66,7 @@ def study(model, request: Study):
         and (e.data.get("criterion") or {}).get("metric") == "delivery.maximum_latency"
     ]
 
-    def run(value, reference=False):
+    def run(value: Payload, reference: bool = False) -> Payload:
         inputs = deepcopy(original)
         inputs[group][field] = value
         # Rate changes affect Eb/N0 as well as capacity. Never reuse the old RF margin.

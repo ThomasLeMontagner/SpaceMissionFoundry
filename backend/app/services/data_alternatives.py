@@ -1,17 +1,30 @@
 """Bounded data-system trade study, using the collaboration execution safeguards."""
 
 from copy import deepcopy
-from typing import Literal
+from typing import Literal, Protocol, Self
 
 from pydantic import Field, model_validator
 
 from app.agents.design_provider import request_json
-from app.agents.systems_review import Finding, SystemsReview
-from app.domain.models import Operation, Proposal, Strict
+from app.agents.systems_review import FindingBase, Review
+from app.contracts import Payload
+from app.domain.models import Entity, Model, Operation, Proposal, Strict
 from app.domain.protocol import validate
 from app.engineering_tools.calculations import execute, q
 from app.services import alternative_requirements, impact_checks
 from app.services.design_inputs import EditChanges, edited_entity
+
+
+class EventRecorder(Protocol):
+    def __call__(
+        self,
+        run: Entity,
+        kind: str,
+        sender: str,
+        recipient: str,
+        summary: str,
+        evidence: Payload | None = None,
+    ) -> None: ...
 
 
 class Bounds(Strict):
@@ -23,7 +36,7 @@ class Bounds(Strict):
     storage_max_gbit: float = Field(gt=0, le=1000000, allow_inf_nan=False)
 
     @model_validator(mode="after")
-    def ordered(self):
+    def ordered(self) -> Self:
         pairs = [
             (self.duty_min, self.duty_max),
             (self.compression_min, self.compression_max),
@@ -47,7 +60,7 @@ class Alternatives(Strict):
     rationale: str = Field(min_length=3, max_length=600)
 
     @model_validator(mode="after")
-    def distinct(self):
+    def distinct(self) -> Self:
         if len({a.id for a in self.alternatives}) != len(self.alternatives) or len(
             {(a.duty, a.compression, a.storage_gbit) for a in self.alternatives}
         ) != len(self.alternatives):
@@ -57,7 +70,7 @@ class Alternatives(Strict):
         return self
 
 
-class ImpactFinding(Finding):
+class ImpactFinding(FindingBase):
     evidence: list[
         Literal[
             "mission_goal",
@@ -74,18 +87,17 @@ class ImpactFinding(Finding):
     ] = Field(min_length=1, max_length=9)
 
 
-class Selection(SystemsReview):
-    findings: list[ImpactFinding] = Field(min_length=1, max_length=8)
+class Selection(Review[ImpactFinding]):
     selected_id: Literal["A", "B", "C"] | None
 
     @model_validator(mode="after")
-    def selection_required(self):
+    def selection_required(self) -> Self:
         if (self.recommendation == "submit") != (self.selected_id is not None):
             raise ValueError("Select one option only when recommending submission")
         return self
 
 
-def checked(proposal, bounds):
+def checked(proposal: object, bounds: object) -> Payload:
     proposal = Alternatives.model_validate(proposal)
     b = Bounds.model_validate(bounds)
     for a in proposal.alternatives:
@@ -98,8 +110,8 @@ def checked(proposal, bounds):
     return proposal.model_dump()
 
 
-def inputs(data, option):
-    values = deepcopy(data["inputs"]["data"])
+def inputs(data: Payload, option: Payload) -> Payload:
+    values: Payload = deepcopy(data["inputs"]["data"])
     values.update(
         duty=dict(value=option["duty"], unit="dimensionless"),
         compression=dict(value=option["compression"], unit="dimensionless"),
@@ -108,7 +120,7 @@ def inputs(data, option):
     return values
 
 
-def evaluate(data, proposal):
+def evaluate(data: Payload, proposal: Payload) -> Payload:
     results = []
     options = checked(proposal, data["bounds"])["alternatives"]
     shared = (
@@ -158,15 +170,15 @@ def evaluate(data, proposal):
     )
 
 
-def eligible(data):
+def eligible(data: Payload) -> list[str]:
     return [row["id"] for row in data["evaluate_bus"]["alternatives"] if row["eligible"]]
 
 
-def sample(lo, hi, fraction):
+def sample(lo: float, hi: float, fraction: float) -> float:
     return lo if fraction == 0 else hi if fraction == 1 else lo + (hi - lo) / 2
 
 
-def simulated(data):
+def simulated(data: Payload) -> Payload:
     b = data["bounds"]
     options = []
     for ident, f in zip("ABC", [0, 0.5, 1]):
@@ -210,7 +222,7 @@ def simulated(data):
     )
 
 
-def compact(value):
+def compact(value: object) -> object:
     """Keep calculator inputs/results/errors, omit repeated timing and boilerplate in model context."""
     if isinstance(value, dict):
         return {
@@ -223,13 +235,13 @@ def compact(value):
     return value
 
 
-def analysis_summary(record):
+def analysis_summary(record: Payload) -> Payload:
     return {
         key: record.get(key) for key in ["tool", "status", "outputs", "errors", "source_revision"]
     }
 
 
-def provider_evaluation(evaluation):
+def provider_evaluation(evaluation: Payload) -> Payload:
     rows = []
     for row in evaluation["alternatives"]:
         result = dict(id=row["id"], eligible=row["eligible"], blockers=row.get("blockers", []))
@@ -246,7 +258,7 @@ def provider_evaluation(evaluation):
     return dict(alternatives=rows)
 
 
-def criteria(data):
+def criteria(data: Payload) -> list[Payload]:
     return [
         dict(
             id=e["id"],
@@ -259,7 +271,7 @@ def criteria(data):
     ]
 
 
-def perform(data, brief):
+def perform(data: Payload, brief: str) -> Payload | None:
     stage = data["stage"]
     if stage in ["payload", "bus"]:
         if data["mode"] == "simulation":
@@ -328,7 +340,9 @@ def perform(data, brief):
                 dict(id=r["id"], **analysis_summary(r[tool]))
                 for r in data["evaluate_bus"]["alternatives"]
             ]
-        context = compact(context)
+        compacted = compact(context)
+        assert isinstance(compacted, dict)
+        context = compacted
     if data.get("check_requirements"):
         context["requirement_analysis"] = [
             alternative_requirements.summary(row) for row in data["evaluate_bus"]["alternatives"]
@@ -384,7 +398,7 @@ def perform(data, brief):
     return dict(review=assessment.model_dump(), usage=usage, context=context)
 
 
-def finish(model, run, stage, result, record):
+def finish(model: Model, run: Entity, stage: str, result: Payload, record: EventRecorder) -> bool:
     data = run.data
     if stage in ["payload", "bus"]:
         data[stage] = checked(result["proposal"], data["bounds"])

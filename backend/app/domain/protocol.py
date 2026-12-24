@@ -4,7 +4,7 @@ from app.domain.engineering_inputs import validate_inputs
 from app.domain.formalization import Formalization
 from app.domain.function_allocation import reset_scope, validate_functions
 from app.domain.interfaces import DataContract, validate_endpoints
-from app.domain.models import Classification, Proposal, now
+from app.domain.models import Classification, Model, Proposal, now
 from app.domain.requirement_allocation import validate_allocations
 from app.domain.requirement_checks import Criterion
 from app.domain.requirement_links import validate_links
@@ -14,7 +14,7 @@ from app.domain.verification_planning import validate_plan
 from app.engineering_tools.calculations import q
 
 
-def validate(model, proposal: Proposal):
+def validate(model: Model, proposal: Proposal) -> None:
     if proposal.target_revision != model.revision:
         raise ValueError("Stale target revision")
     human = proposal.agent == "human"
@@ -154,7 +154,7 @@ def validate(model, proposal: Proposal):
                 q(e.data["quantity"], e.data["dimension"])
 
 
-def accept(model, proposal):
+def accept(model: Model, proposal: Proposal) -> None:
     validate(model, proposal)
     changed = {op.entity.id for op in proposal.operations if op.action == "replace"}
     for op in proposal.operations:
@@ -178,7 +178,7 @@ def accept(model, proposal):
     proposal.status = "accepted"
 
 
-def invalidate_dependents(model, changed):
+def invalidate_dependents(model: Model, changed: set[str]) -> set[str]:
     # Transitive dependency invalidation; historical snapshots retain the previous states.
     visited = set(changed)
     while changed:

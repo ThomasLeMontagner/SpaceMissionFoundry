@@ -5,6 +5,7 @@ from typing import Literal
 from pint.errors import PintError
 from pydantic import Field
 
+from app.contracts import Payload
 from app.domain.models import Strict
 from app.engineering_tools.calculations import U, fraction, q
 
@@ -95,7 +96,7 @@ class AccessInputs(Strict):
 
 
 Tool = Literal["mass", "power", "data", "link", "orbit", "access", "delivery"]
-INPUT_SCHEMAS = {
+INPUT_SCHEMAS: dict[str, type[Strict]] = {
     "mass": MassInputs,
     "power": PowerInputs,
     "data": DataInputs,
@@ -106,7 +107,7 @@ INPUT_SCHEMAS = {
 }
 
 
-def validate_inputs(tool: str, inputs: dict) -> dict:
+def validate_inputs(tool: str, inputs: Payload) -> Payload:
     if tool not in INPUT_SCHEMAS:
         raise ValueError("Unsupported editable calculator")
     values = INPUT_SCHEMAS[tool].model_validate(inputs).model_dump()
@@ -163,7 +164,7 @@ def validate_inputs(tool: str, inputs: dict) -> dict:
             raise ValueError("Each delivery delay must be at most 7 days")
         if tool == "access":
 
-            def angle(value, lower, upper):
+            def angle(value: Payload, lower: float, upper: float) -> None:
                 number = U.Quantity(value["value"], value["unit"]).to("degree").magnitude
                 if not lower <= number <= upper:
                     raise ValueError(f"Angle must be between {lower} and {upper} degrees")

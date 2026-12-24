@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
-from app.domain.models import Classification, Relation, Strict
+from app.domain.models import Classification, Entity, Model, Proposal, Relation, Strict
 from app.orchestration.scenario import entity
 
 
@@ -21,20 +21,20 @@ class RequirementDraft(Strict):
 
     @field_validator("statement", "rationale", "source")
     @classmethod
-    def meaningful_text(cls, value):
+    def meaningful_text(cls, value: str) -> str:
         if len(value.strip()) < 3:
             raise ValueError("Provide nonblank statement, source and rationale")
         return value.strip()
 
     @field_validator("parent_ids")
     @classmethod
-    def distinct_parents(cls, values):
+    def distinct_parents(cls, values: list[str]) -> list[str]:
         if len(set(values)) != len(values) or any(not v.strip() or len(v) > 200 for v in values):
             raise ValueError("Parent IDs must be distinct and nonblank")
         return sorted(values)
 
 
-def make_requirement(identifier, draft):
+def make_requirement(identifier: str, draft: RequirementDraft) -> Entity:
     item = entity(
         identifier,
         "Requirement",
@@ -58,20 +58,22 @@ def make_requirement(identifier, draft):
     return item
 
 
-def validate_creation(model, proposal):
+def validate_creation(model: Model, proposal: Proposal) -> None:
     if proposal.agent != "human" or len(proposal.operations) != 1:
         raise ValueError("Manual creation requires one owner-authored requirement")
     op = proposal.operations[0]
     item = op.entity
     if op.action != "add" or item.kind != "Requirement" or item.id in model.entities:
         raise ValueError("Manual creation must add a new requirement")
-    draft = RequirementDraft(
-        statement=item.title,
-        parent_ids=[r.target for r in item.relations if r.type == "derives_from"],
-        **{
-            key: item.data.get(key)
-            for key in ("rationale", "source", "level", "priority", "verification_method")
-        },
+    draft = RequirementDraft.model_validate(
+        {
+            "statement": item.title,
+            "parent_ids": [r.target for r in item.relations if r.type == "derives_from"],
+            **{
+                key: item.data.get(key)
+                for key in ("rationale", "source", "level", "priority", "verification_method")
+            },
+        }
     )
     expected = make_requirement(item.id, draft)
     if (

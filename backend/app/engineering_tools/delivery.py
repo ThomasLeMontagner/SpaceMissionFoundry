@@ -3,11 +3,12 @@
 import math
 from collections import deque
 
+from app.contracts import Payload
 from app.domain.engineering_inputs import validate_inputs
 from app.engineering_tools.calculations import U, fraction, q, quantity
 
 
-def simulate(inputs):
+def simulate(inputs: Payload) -> Payload:
     delays = validate_inputs("delivery", inputs["delays"])
     payload = validate_inputs("data", inputs["payload"])
     link = validate_inputs("link", inputs["link"])
@@ -28,14 +29,14 @@ def simulate(inputs):
         raise ValueError("A valid RF result is required")
     rate = q(link["rate"], "bit/s") * fraction(link["efficiency"]) if rf_margin >= 0 else 0.0
 
-    def interval(window):
+    def interval(window: Payload) -> tuple[float, float]:
         start, end = window["start_s"], window["end_s"]
         if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end <= horizon):
             raise ValueError("Access windows must lie within the analysis horizon")
         return float(start), float(end)
 
     # Re-union contacts defensively: parallel stations do not multiply the one-radio rate.
-    contacts = []
+    contacts: list[list[float]] = []
     for start, end in sorted(interval(w) for w in access["network_windows"]):
         if contacts and start <= contacts[-1][1]:
             contacts[-1][1] = max(contacts[-1][1], end)
@@ -77,7 +78,7 @@ def simulate(inputs):
             *(t for job in jobs for t in [job["queued_at_s"], job["ready_at_s"]] if t <= horizon),
         }
     )
-    queue = deque()
+    queue: deque[Payload] = deque()
     buffer = peak = transferred = 0.0
     incoming = contact_index = 0
     trace = []
@@ -170,7 +171,7 @@ def simulate(inputs):
     )
 
 
-def assess_deadline(outputs, limit):
+def assess_deadline(outputs: Payload, limit: float) -> Payload:
     """Return conditional pass, decisive fail, or unresolved finite-horizon evidence."""
     outcomes = []
     horizon = q(outputs["horizon"], "s")

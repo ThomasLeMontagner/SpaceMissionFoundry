@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
-from app.domain.models import Entity, Operation, Relation, Strict
+from app.domain.models import Entity, Model, Operation, Proposal, Relation, Strict
 
 Description = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)
@@ -27,7 +27,7 @@ class PlanData(PlanDraft):
     requirement_revision: int = Field(strict=True, ge=0)
 
 
-def plan_operation(model, requirement_id, draft: PlanDraft):
+def plan_operation(model: Model, requirement_id: str, draft: PlanDraft) -> Operation:
     requirement = model.entities.get(requirement_id)
     if not requirement or requirement.kind != "Requirement" or requirement.state != "accepted":
         raise ValueError("Verification planning requires an accepted requirement")
@@ -57,7 +57,7 @@ def plan_operation(model, requirement_id, draft: PlanDraft):
     )
 
 
-def validate_plan(model, proposal):
+def validate_plan(model: Model, proposal: Proposal) -> None:
     if proposal.agent != "human" or len(proposal.operations) != 1:
         raise ValueError("Verification planning requires one owner-authored plan")
     op = proposal.operations[0]
@@ -70,7 +70,7 @@ def validate_plan(model, proposal):
         raise ValueError("Plan must match the current requirement revision and owner proposal")
 
 
-def review_restored_plans(snapshot, current):
+def review_restored_plans(snapshot: Model, current: Model) -> None:
     # Store.save assigns a new revision to every restored object that differs
     # from the current head. Never silently rebind an old approval to that revision.
     changed = {

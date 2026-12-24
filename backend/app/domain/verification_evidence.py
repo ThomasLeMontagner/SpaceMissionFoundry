@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
-from app.domain.models import Classification, Entity, Operation, Relation, Strict
+from app.domain.models import Classification, Entity, Model, Operation, Proposal, Relation, Strict
 from app.domain.verification_planning import Description, Label
 
 
@@ -21,7 +21,7 @@ class EvidenceDraft(Strict):
 
     @field_validator("accessed_on", mode="before")
     @classmethod
-    def calendar_date(cls, value):
+    def calendar_date(cls, value: str) -> str:
         if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
             raise ValueError("Use a calendar date in YYYY-MM-DD format")
         return value
@@ -35,11 +35,11 @@ class EvidenceData(EvidenceDraft):
     plan_revision: int = Field(strict=True, ge=0)
 
 
-def is_verification_evidence(item):
+def is_verification_evidence(item: Entity) -> bool:
     return item.kind == "Evidence" and item.data.get("record_type") == "verification_evidence"
 
 
-def matches_plan(item, req, plan):
+def matches_plan(item: Entity, req: Entity, plan: Entity) -> bool:
     return (
         item.state == "accepted"
         and item.data.get("requirement") == req.id
@@ -49,7 +49,7 @@ def matches_plan(item, req, plan):
     )
 
 
-def find_current_plan(model, req):
+def find_current_plan(model: Model, req: Entity | None) -> Entity | None:
     if not req:
         return None
     plan = model.entities.get(f"verification-plan-{req.id}")
@@ -66,17 +66,19 @@ def find_current_plan(model, req):
     return plan
 
 
-def current_plan(model, requirement_id):
+def current_plan(model: Model, requirement_id: str) -> tuple[Entity, Entity]:
     if not isinstance(requirement_id, str):
         raise ValueError("A requirement identifier is required")
     req = model.entities.get(requirement_id)
     plan = find_current_plan(model, req)
-    if not plan:
+    if not req or not plan:
         raise ValueError("Approve a current verification plan for this requirement first")
     return req, plan
 
 
-def evidence_operation(model, requirement_id, draft: EvidenceDraft, proposal_id):
+def evidence_operation(
+    model: Model, requirement_id: str, draft: EvidenceDraft, proposal_id: str
+) -> Operation:
     req, plan = current_plan(model, requirement_id)
     data = draft.model_dump(mode="json", include=set(EvidenceDraft.model_fields))
     data.update(
@@ -106,7 +108,7 @@ def evidence_operation(model, requirement_id, draft: EvidenceDraft, proposal_id)
     )
 
 
-def validate_evidence(model, proposal):
+def validate_evidence(model: Model, proposal: Proposal) -> None:
     if proposal.agent != "human" or len(proposal.operations) != 1:
         raise ValueError("Verification evidence requires one owner-authored source record")
     op = proposal.operations[0]
@@ -119,7 +121,7 @@ def validate_evidence(model, proposal):
         raise ValueError("Evidence must match the current requirement and plan revisions")
 
 
-def review_restored_evidence(snapshot, current):
+def review_restored_evidence(snapshot: Model, current: Model) -> None:
     # Store.save assigns a new revision to any restored plan differing from the head.
     changed = {
         key

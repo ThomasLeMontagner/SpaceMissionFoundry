@@ -1,3 +1,5 @@
+from typing import Self
+
 from pydantic import Field, model_validator
 
 from app.domain.engineering_inputs import Quantity
@@ -5,7 +7,7 @@ from app.domain.models import Strict
 from app.engineering_tools.calculations import q
 
 
-def validate_endpoints(value):
+def validate_endpoints(value: object) -> list[str]:
     if not isinstance(value, list) or any(
         not isinstance(endpoint, str) or not endpoint.strip() for endpoint in value
     ):
@@ -22,7 +24,7 @@ class DataContract(Strict):
     sink_capacity: Quantity | None = None
 
     @model_validator(mode="after")
-    def units(self):
+    def units(self) -> Self:
         for value in (self.source_rate, self.sink_capacity):
             if value is not None:
                 try:
