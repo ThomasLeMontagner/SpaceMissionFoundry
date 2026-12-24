@@ -39,14 +39,22 @@ def is_verification_evidence(item):
     return item.kind == "Evidence" and item.data.get("record_type") == "verification_evidence"
 
 
-def current_plan(model, requirement_id):
-    if not isinstance(requirement_id, str):
-        raise ValueError("A requirement identifier is required")
-    req = model.entities.get(requirement_id)
-    plan = model.entities.get(f"verification-plan-{requirement_id}")
+def matches_plan(item, req, plan):
+    return (
+        item.state == "accepted"
+        and item.data.get("requirement") == req.id
+        and item.data.get("requirement_revision") == req.revision
+        and item.data.get("plan") == plan.id
+        and item.data.get("plan_revision") == plan.revision
+    )
+
+
+def find_current_plan(model, req):
+    if not req:
+        return None
+    plan = model.entities.get(f"verification-plan-{req.id}")
     if (
-        not req
-        or req.kind != "Requirement"
+        req.kind != "Requirement"
         or req.state != "accepted"
         or not plan
         or plan.kind != "VerificationPlan"
@@ -54,6 +62,16 @@ def current_plan(model, requirement_id):
         or plan.data.get("requirement") != req.id
         or plan.data.get("requirement_revision") != req.revision
     ):
+        return None
+    return plan
+
+
+def current_plan(model, requirement_id):
+    if not isinstance(requirement_id, str):
+        raise ValueError("A requirement identifier is required")
+    req = model.entities.get(requirement_id)
+    plan = find_current_plan(model, req)
+    if not plan:
         raise ValueError("Approve a current verification plan for this requirement first")
     return req, plan
 

@@ -1,8 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { download, request } from "./api";
 import type { Model } from "./types";
+import RequirementCoverage, {
+  type Coverage,
+  type RowCoverage,
+  type CoverageFilter,
+  filters,
+  matchesFilter,
+} from "./RequirementCoverage";
 
 type Row = {
+  coverage: RowCoverage;
   id: string;
   title: string;
   state: string;
@@ -15,6 +23,7 @@ type Row = {
   warnings: string[];
 };
 type Report = {
+  coverage: Coverage;
   mission_id: string;
   revision: number;
   scope: string;
@@ -24,15 +33,18 @@ type Report = {
 export default function TraceabilityView({
   model,
   onInspect,
+  onPlan,
 }: {
   model: Model;
   onInspect: (id: string) => void;
+  onPlan: (id: string) => void;
 }) {
   const [data, setData] = useState<Report | null>(null),
     [error, setError] = useState("");
   const [query, setQuery] = useState(""),
-    [gaps, setGaps] = useState(false),
+    [filter, setFilter] = useState<CoverageFilter>("all"),
     [retry, setRetry] = useState(0);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
   const [selected, setSelected] = useState("");
   useEffect(() => {
     let active = true;
@@ -63,7 +75,7 @@ export default function TraceabilityView({
   const objectName = (id: string) => data.objects[id]?.title || id;
   const rows = data.requirements.filter(
     (row) =>
-      (!gaps || row.warnings.length > 0) &&
+      matchesFilter(row.coverage, filter) &&
       [
         row.id,
         row.title,
@@ -90,6 +102,7 @@ export default function TraceabilityView({
         .includes(query.toLowerCase()),
   );
   const selectedRow = rows.find((row) => row.id === selected) || rows[0];
+  const detail = selectedRow?.coverage;
   const inspect = (id: string) =>
     model.entities[id] ? (
       <button key={id} onClick={() => onInspect(id)}>
@@ -123,27 +136,38 @@ export default function TraceabilityView({
   return (
     <section className="panel" aria-label="Traceability explorer">
       <h2>Requirement traceability</h2>
-      <p>
+      <p role="status">
         Revision {data.revision} · {rows.length} of {data.requirements.length}{" "}
-        requirements shown. Accepted and stale records only.
+        requirements shown.
       </p>
-      <p>{data.scope}</p>
-      <label>
-        Search traceability
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Requirement, objective, function or component…"
-        />
-      </label>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={gaps}
-          onChange={(e) => setGaps(e.target.checked)}
-        />
-        Only rows with advisory findings
-      </label>
+      <RequirementCoverage
+        summary={data.coverage}
+        filter={filter}
+        onFilter={setFilter}
+      />
+      <div className="plan-pair">
+        <label>
+          Search traceability
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Requirement, objective, function or component…"
+          />
+        </label>
+        <label>
+          Coverage filter
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as CoverageFilter)}
+          >
+            {Object.entries(filters).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div className="actions">
         <button onClick={() => void exportReport("json")}>
           Export traceability JSON
@@ -152,11 +176,11 @@ export default function TraceabilityView({
           Export traceability CSV
         </button>
       </div>
-      <p>
-        Exports contain the complete report for this revision, including rows
-        hidden by filters. CSV cells that could be interpreted as formulas are
-        escaped; JSON preserves exact text.
-      </p>
+      <details className="traceability-notes">
+        <summary>Exports include all rows for this revision</summary>
+        <p>CSV escapes formula-like cells. JSON preserves exact text.</p>
+        <p>{data.scope}</p>
+      </details>
       {error && <p role="alert">{error}</p>}
       <div style={{ overflowX: "auto" }}>
         <table className="traceability-table">
@@ -173,14 +197,36 @@ export default function TraceabilityView({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.id} data-selected={row.id === selectedRow?.id}>
                 <td>
-                  <button onClick={() => setSelected(row.id)}>
+                  <button
+                    aria-pressed={row.id === selectedRow?.id}
+                    onClick={() => {
+                      setSelected(row.id);
+                      detailHeading.current?.focus();
+                    }}
+                  >
                     {row.title}
                   </button>
                   <small>
                     {row.id} · {row.state}
                   </small>
+                  <small>
+                    {row.coverage.conclusion ||
+                      (row.coverage.sources.length
+                        ? "Awaiting assessment"
+                        : row.coverage.plan
+                          ? "Awaiting evidence"
+                          : "No current plan")}
+                  </small>
+                  <small>
+                    Wide-area · {row.coverage.checks.wide}
+                    <br />
+                    Event-selective · {row.coverage.checks.selective}
+                  </small>
+                  {row.coverage.critical_findings.length > 0 && (
+                    <small className="fail">Blocks baseline</small>
+                  )}
                 </td>
                 <td>{list(row.objectives)}</td>
                 <td>{list(row.functions)}</td>
@@ -201,7 +247,7 @@ export default function TraceabilityView({
                 <td>
                   {row.warnings.length
                     ? row.warnings.join("; ")
-                    : "No structural findings; not proof of verification"}
+                    : "No structural findings"}
                 </td>
               </tr>
             ))}
@@ -213,12 +259,49 @@ export default function TraceabilityView({
           No matching requirements. Approve requirements or change the filters.
         </p>
       )}
-      {selectedRow && (
-        <article aria-label="Selected traceability row">
-          <h3>{selectedRow.title}</h3>
-          <button onClick={() => onInspect(selectedRow.id)}>
-            Inspect requirement
-          </button>
+      {selectedRow && detail && (
+        <article
+          className="traceability-detail"
+          aria-label="Selected traceability row"
+        >
+          <h3 tabIndex={-1} ref={detailHeading}>
+            {selectedRow.title}
+          </h3>
+          <div className="actions">
+            <button onClick={() => onInspect(selectedRow.id)}>
+              Inspect requirement
+            </button>
+            <button
+              className="secondary"
+              onClick={() => onPlan(selectedRow.id)}
+            >
+              Open verification planning
+            </button>
+          </div>
+          <dl className="plan-summary">
+            <dt>Plan</dt>
+            <dd>{detail.plan ? "Current" : "No current plan"}</dd>
+            <dt>Approved sources</dt>
+            <dd>{detail.sources.length}</dd>
+            <dt>Assessment</dt>
+            <dd>{detail.conclusion || "No current assessment"}</dd>
+            {detail.critical_findings.length > 0 && (
+              <>
+                <dt>Blocking findings</dt>
+                <dd>
+                  {detail.critical_findings.map((id) => (
+                    <button
+                      key={id}
+                      className="text-button"
+                      onClick={() => onInspect(id)}
+                    >
+                      {model.entities[id]?.data.issue ?? id}
+                    </button>
+                  ))}
+                </dd>
+              </>
+            )}
+          </dl>
           <h4>Direct parents</h4>
           {list(selectedRow.parents)}
           <h4>Ancestor requirements</h4>

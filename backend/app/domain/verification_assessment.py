@@ -1,7 +1,7 @@
 """Reviewed synthesis of all current owner findings for one plan criterion."""
 
 from app.domain.models import Classification, Entity, Operation, Relation, Strict
-from app.domain.verification_evidence import current_plan, is_verification_evidence
+from app.domain.verification_evidence import current_plan, is_verification_evidence, matches_plan
 from app.domain.verification_planning import Description
 
 
@@ -35,12 +35,7 @@ def assessment_operation(model, requirement_id, draft: AssessmentDraft):
         (
             e
             for e in model.entities.values()
-            if is_verification_evidence(e)
-            and e.state == "accepted"
-            and e.data["plan"] == plan.id
-            and e.data["plan_revision"] == plan.revision
-            and e.data["requirement"] == req.id
-            and e.data["requirement_revision"] == req.revision
+            if is_verification_evidence(e) and matches_plan(e, req, plan)
         ),
         key=lambda e: e.id,
     )

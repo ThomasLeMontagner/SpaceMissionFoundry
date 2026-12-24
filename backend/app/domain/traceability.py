@@ -3,6 +3,8 @@
 import csv
 import io
 
+from app.domain.requirement_coverage import add_coverage
+
 ACTIVE = {"accepted", "stale"}
 KINDS = {"Objective", "Requirement", "Function", "Component"}
 
@@ -120,6 +122,7 @@ def report(model):
             for key, item in sorted(nodes.items())
         },
         edges=edges,
+        coverage=add_coverage(model, rows),
         requirements=rows,
     )
 
@@ -141,6 +144,14 @@ def csv_report(data):
             "direct_components",
             "function_to_component_paths",
             "advisory_findings",
+            "complete_trace",
+            "current_plan",
+            "current_sources",
+            "current_assessment",
+            "assessment_conclusion",
+            "blocking_assessment_findings",
+            "wide_check",
+            "selective_check",
         ]
     )
 
@@ -153,6 +164,7 @@ def csv_report(data):
         )
 
     for row in data["requirements"]:
+        coverage = row["coverage"]
         values = [
             data["mission_id"],
             data["revision"],
@@ -166,6 +178,14 @@ def csv_report(data):
             " | ".join(row["direct_components"]),
             " | ".join(f"{p['function']} -> {p['component']}" for p in row["component_paths"]),
             " | ".join(row["warnings"]),
+            coverage["complete"],
+            coverage["plan"] or "",
+            " | ".join(coverage["sources"]),
+            coverage["assessment"] or "",
+            coverage["conclusion"] or "",
+            " | ".join(coverage["critical_findings"]),
+            coverage["checks"]["wide"],
+            coverage["checks"]["selective"],
         ]
         writer.writerow([safe(value) for value in values])
     return stream.getvalue()

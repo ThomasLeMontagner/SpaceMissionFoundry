@@ -1,5 +1,14 @@
 # Validation record — 2026-09-09
 
+## Requirement coverage — 2026-12-24
+
+- The full SQLite backend suite passed 355 tests with one PostgreSQL-only skip. Both backend runs emitted two existing test-client deprecation warnings.
+- All 48 targeted PostgreSQL tests passed after migration on an isolated PostgreSQL 16 instance. They covered traceability, coverage, requirement checks, verification planning, sources, assessments and findings.
+- All 73 frontend unit tests passed. Coverage tests combine search with gap filters, keep revision-wide totals stable, handle an empty mission and check the handoff to verification planning.
+- All 27 Playwright tests passed with two workers in 2.7 minutes. After improving focus handling and metric labels, all five traceability, evidence and planning browser tests passed again. These include keyboard focus, opening the selected requirement, inspecting a reopened critical issue and exporting all rows from a filtered view.
+- TypeScript, the production build, Prettier, Ruff and whitespace checks passed. The local preview served the workbench, coverage module and scenario API.
+- Specification v0.35 adds MF-REQ-035 and MF-REQ-036 and implements MF-REQ-010 for the reference workflow. The rendered matrix has all 240 unique IDs in specification order. All 21 section totals and 439 links were checked. These checks cover reporting and leave mission verification decisions unchanged.
+
 ## Assessment findings — 2026-12-20
 
 - The full SQLite suite passed 352 tests with one PostgreSQL-only skip. All 36 targeted tests for findings, assessments, evidence and workflow passed on an isolated PostgreSQL 16 instance after migration. The backend runs emitted two existing test-client deprecation warnings.

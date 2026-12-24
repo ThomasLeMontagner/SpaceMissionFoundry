@@ -56,11 +56,28 @@ test("traceability shows explicit paths, filters and exports a revision without 
   ).not.toBeVisible();
   await page.getByRole("button", { name: "Traceability", exact: true }).click();
   const panel = page.getByRole("region", { name: "Traceability explorer" });
+  const metrics = panel.getByRole("region", { name: "Requirement coverage" });
+  const structural = metrics.getByRole("button", {
+    name: "Show gaps · Structural findings",
+  });
+  await expect(structural).toContainText("1 / 5");
+  await expect(structural).toContainText("20%");
+  await structural.click();
+  await expect(panel.getByText(/4 of 5 requirements shown/)).toBeVisible();
+  await expect(panel.getByLabel("Coverage filter")).toHaveValue("complete");
+  await structural.click();
   await panel.getByLabel("Search traceability").fill("Thermal payload");
   await expect(panel.getByText(/1 of 5 requirements shown/)).toBeVisible();
   await expect(
     panel.getByRole("table").getByRole("button", { name: "Thermal payload" }),
   ).toBeVisible();
+  await panel
+    .getByRole("table")
+    .getByRole("button", { name: /shall acquire wildfire/ })
+    .click();
+  await expect(
+    panel.getByRole("heading", { name: /shall acquire wildfire/ }),
+  ).toBeFocused();
   const downloadEvent = page.waitForEvent("download");
   await panel.getByRole("button", { name: "Export traceability JSON" }).click();
   const downloaded = await downloadEvent;
@@ -76,5 +93,18 @@ test("traceability shows explicit paths, filters and exports a revision without 
   expect(await (await request.get(`/api/missions/${m.id}`)).json()).toEqual(
     before,
   );
+  expect(data.coverage.total).toBe(5);
+  expect(data.coverage.complete).toBe(1);
   await panel.screenshot({ path: "test-results/traceability.png" });
+  await panel
+    .getByRole("button", { name: "Open verification planning" })
+    .click();
+  await expect(
+    page
+      .getByRole("region", { name: "Verification planning" })
+      .getByRole("button", { name: /req-observe/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("article", { name: "Verification plan details" }),
+  ).toBeFocused();
 });

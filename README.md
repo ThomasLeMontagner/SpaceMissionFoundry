@@ -276,8 +276,12 @@ The Mission Owner records these actions. Assignment identifies who should follow
 
 ### Inspect end-to-end traceability
 
-Open **Traceability** to see each active requirement's originating objectives, assigned functions, direct components and component paths through functions. Select a requirement row to inspect its direct parents and ancestor requirements; select a linked record to open its details. Search by ID or title, or show only rows with advisory findings.
+Open **Traceability** to see each active requirement's originating objectives, assigned functions, direct components and component paths through functions. Select a requirement title to see its parents, ancestors, plan status and blocking findings below the table. Click a linked record to inspect it.
+
+**Requirement coverage** shows how many accepted and stale requirements have a complete trace, a current plan, approved evidence or a current assessment. Select a metric to see the gaps. For example, if **Approved evidence** shows 3 / 5, selecting it lists the two requirements without current evidence. Select it again to clear the filter. Search by ID or title to narrow the results, then choose **Open verification planning** for the selected requirement.
+
+Use **Coverage filter** to find disputed assessments, blocking findings, failed checks or stale checks. A disputed assessment counts as reviewed. Only recorded passing checks count toward the separate wide-area and event-selective pass rates. The totals always cover the entire revision.
 
 The view follows explicit accepted/stale links. It flags cycles and missing, inactive or stale references; it does not inherit parent allocations or treat legacy function declarations as accepted links. A path without structural findings is not proof of satisfaction, verification or candidate-specific applicability.
 
-**Export traceability JSON/CSV** downloads the complete report for the revision shown, including filtered-out rows. JSON includes the explicit edges and exact text; CSV summarizes requirement rows and escapes formula-like cells. Exports require no baseline and make no model changes. The API supports historical reports with `GET /api/missions/{id}/traceability?revision=N` and `/traceability/export/{json|csv}?revision=N`.
+**Export traceability JSON/CSV** downloads the complete report for the revision shown, including filtered-out rows. JSON includes coverage totals, individual results, explicit edges and exact text. CSV includes coverage fields on each requirement row and escapes formula-like cells. Exports require no baseline and make no model changes. The API supports historical reports with `GET /api/missions/{id}/traceability?revision=N` and `/traceability/export/{json|csv}?revision=N`.
