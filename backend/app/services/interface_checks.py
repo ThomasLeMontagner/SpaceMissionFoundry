@@ -1,17 +1,17 @@
 """Deterministic checks of explicitly declared point-to-point data contracts."""
 
 from app.domain.interfaces import DataContract, validate_endpoints
-from app.domain.models import Relation
+from app.domain.models import Entity, Model, Relation
 from app.engineering_tools.calculations import q
 from app.orchestration.scenario import entity
 
 
-def evaluate(model, interface):
+def evaluate(model: Model, interface: Entity) -> Entity:
     checks = []
     refs = [Relation(type="depends_on", target=interface.id)]
     endpoints = interface.data.get("endpoints", [])
 
-    def add(key, status, reason, **evidence):
+    def add(key: str, status: str, reason: str, **evidence: object) -> None:
         checks.append(dict(check=key, status=status, reason=reason, **evidence))
 
     try:
@@ -144,14 +144,14 @@ def evaluate(model, interface):
     return result
 
 
-def refresh_interfaces(model):
+def refresh_interfaces(model: Model) -> None:
     for interface in list(model.entities.values()):
         if interface.kind == "Interface":
             check = evaluate(model, interface)
             model.entities[check.id] = check
 
 
-def guard_interfaces(model):
+def guard_interfaces(model: Model) -> None:
     for interface in model.entities.values():
         if interface.kind == "Interface":
             check = evaluate(model, interface)

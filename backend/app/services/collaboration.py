@@ -3,21 +3,24 @@
 import os
 from copy import deepcopy
 from time import perf_counter
-from typing import Literal
+from typing import Literal, Self
 from uuid import uuid4
 
 from pydantic import Field, model_validator
 
 from app.agents.design_provider import propose
 from app.agents.systems_review import SystemsReview, review
-from app.domain.models import Operation, Proposal, Strict, now
+from app.contracts import Payload
+from app.domain.models import Entity, Model, Operation, Proposal, Strict, now
 from app.domain.protocol import validate
 from app.engineering_tools.calculations import execute, fraction
 from app.orchestration.scenario import entity
+from app.persistence.store import Store
 from app.services import data_alternatives, run_budget
 from app.services.design_inputs import IMPACT_KINDS, EditChanges, edited_entity, read_inputs
 from app.services.execution_recovery import (
     STAGES,
+    RecoveryDetails,
     fingerprint,
     lease_deadline,
     lease_expired,
@@ -41,7 +44,7 @@ class Start(Strict):
     check_requirements: bool = Field(default=False, strict=True)
 
     @model_validator(mode="after")
-    def study_bounds(self):
+    def study_bounds(self) -> Self:
         if (self.study != "duty") != (self.bounds is not None):
             raise ValueError("Provide explicit bounds only for a data-system study")
         if self.impact_assumptions is not None and self.study != "cross-discipline":
@@ -62,7 +65,14 @@ class Recovery(Strict):
     retry_uncertain: bool = Field(default=False, strict=True)
 
 
-def record(run, kind, sender, recipient, summary, evidence=None):
+def record(
+    run: Entity,
+    kind: str,
+    sender: str,
+    recipient: str,
+    summary: str,
+    evidence: Payload | None = None,
+) -> None:
     events = run.data["events"]
     events.append(
         dict(
@@ -84,21 +94,21 @@ def record(run, kind, sender, recipient, summary, evidence=None):
     )
 
 
-def get_run(model, run_id):
+def get_run(model: Model, run_id: str) -> Entity:
     run = model.entities.get(run_id)
     if not run or run.kind != "AgentRun" or run.data.get("workflow") != "duty-collaboration":
         raise ValueError("Collaboration run does not belong to this mission")
     return run
 
 
-def stop_execution(run, reason):
+def stop_execution(run: Entity, reason: str) -> None:
     execution = run.data.get("execution", {})
     if execution.get("status") == "running":
         execution.update(status="stopped", finished_at=now(), reason=reason)
         record(run, "execution_stopped", "orchestrator", "human", reason)
 
 
-def advance_pending_metadata(model):
+def advance_pending_metadata(model: Model) -> None:
     # Agent activity alone does not change the design a pending proposal targets.
     for proposal in model.proposals.values():
         if (
@@ -109,11 +119,11 @@ def advance_pending_metadata(model):
 
 
 class Collaboration:
-    def __init__(self, store):
+    def __init__(self, store: Store) -> None:
         self.store = store
         self.workflow = Workflow(store)
 
-    def start(self, mission_id, request):
+    def start(self, mission_id: str, request: Start) -> Model:
         old = self.store.get(mission_id)
         self.workflow.guard(old, request.revision)
         self.workflow.no_pending(old)
@@ -189,7 +199,7 @@ class Collaboration:
         m.entities[run.id] = run
         return self.store.save(m, "human", "Started explicitly selected collaboration mode", old)
 
-    def cancel(self, mission_id, run_id, revision):
+    def cancel(self, mission_id: str, run_id: str, revision: int) -> Model:
         old = self.store.get(mission_id)
         self.workflow.guard(old, revision)
         run = get_run(old, run_id)
@@ -210,12 +220,12 @@ class Collaboration:
         )
         return self.store.save(m, "human", "Cancelled collaboration", old)
 
-    def clarify(self, mission_id, run_id, request):
+    def clarify(self, mission_id: str, run_id: str, request: Clarification) -> Model:
         old = self.store.get(mission_id)
         self.workflow.guard(old, request.revision)
         original = get_run(old, run_id)
         proposal_id = original.data.get("proposal_id")
-        proposal = old.proposals.get(proposal_id)
+        proposal = old.proposals.get(proposal_id) if proposal_id is not None else None
         if not (
             original.data["status"] == "blocked"
             or (
@@ -278,7 +288,7 @@ class Collaboration:
             ]
         }
         data.setdefault("round_history", []).append(history)
-        if proposal:
+        if proposal and proposal_id is not None:
             m.proposals[proposal_id].status = "superseded"
         feedback = dict(
             text=request.feedback.strip(),
@@ -326,7 +336,7 @@ class Collaboration:
         )
         return self.store.save(m, "human", "Requested collaboration revision", old)
 
-    def begin_execution(self, mission_id, run_id, revision):
+    def begin_execution(self, mission_id: str, run_id: str, revision: int) -> Model:
         old = self.store.get(mission_id)
         self.workflow.guard(old, revision)
         self.workflow.no_pending(old)
@@ -355,11 +365,11 @@ class Collaboration:
         )
         return self.store.save(m, "human", "Requested automatic collaboration progression", old)
 
-    def recovery(self, mission_id, run_id):
+    def recovery(self, mission_id: str, run_id: str) -> RecoveryDetails:
         model = self.store.get(mission_id)
         return recovery_details(model, get_run(model, run_id))
 
-    def recover(self, mission_id, run_id, request):
+    def recover(self, mission_id: str, run_id: str, request: Recovery) -> Model:
         old = self.store.get(mission_id)
         self.workflow.guard(old, request.revision)
         run = get_run(old, run_id)
@@ -397,7 +407,7 @@ class Collaboration:
         )
         return self.store.save(m, "human", "Recovered interrupted collaboration checkpoint", old)
 
-    def execute_remaining(self, mission_id, run_id, execution_id):
+    def execute_remaining(self, mission_id: str, run_id: str, execution_id: str) -> None:
         # The durable claim fences competing requests. The worker is deliberately bounded
         # to one round, with no retries, auto-approval or restart after a server crash.
         reason = "Round requires review"
@@ -446,7 +456,9 @@ class Collaboration:
         except Exception:
             return
 
-    def step(self, mission_id, run_id, revision, execution_id=None):
+    def step(
+        self, mission_id: str, run_id: str, revision: int, execution_id: str | None = None
+    ) -> Model:
         old = self.store.get(mission_id)
         self.workflow.guard(old, revision)
         self.workflow.no_pending(old)
@@ -567,7 +579,8 @@ class Collaboration:
             )
         else:
             try:
-                self.finish(updated, run, stage, result)
+                # A blocked Systems gate skips the provider and has no review payload.
+                self.finish(updated, run, stage, result or {})
             except Exception:
                 updated = current.model_copy(deep=True)
                 run = get_run(updated, run_id)
@@ -593,7 +606,7 @@ class Collaboration:
         advance_pending_metadata(updated)
         return self.store.save(updated, "orchestrator", "Collaboration task result", current)
 
-    def perform(self, model, run):
+    def perform(self, model: Model, run: Entity) -> Payload | None:
         data = run.data
         stage = data["stage"]
         if (
@@ -659,7 +672,7 @@ class Collaboration:
             return {"review": assessment.model_dump(), "usage": usage, "context": context}
         return None
 
-    def finish(self, model, run, stage, result):
+    def finish(self, model: Model, run: Entity, stage: str, result: Payload) -> None:
         data = run.data
         if data.get("study") in ["data-system", "cross-discipline"]:
             if data_alternatives.finish(model, run, stage, result, record):

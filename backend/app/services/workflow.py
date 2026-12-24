@@ -3,19 +3,29 @@ from uuid import uuid4
 
 from app.agents.definitions import AGENTS
 from app.agents.providers import provider
-from app.domain.assessment_findings import apply_action, is_assessment_finding, raise_finding
-from app.domain.models import Model, Operation, Proposal, Relation, now
+from app.contracts import Payload
+from app.domain.assessment_findings import (
+    FindingAction,
+    RaiseFinding,
+    apply_action,
+    is_assessment_finding,
+    raise_finding,
+)
+from app.domain.models import Entity, Model, Operation, Proposal, Relation, now
 from app.domain.protocol import accept, validate
-from app.domain.verification_assessment import assessment_operation
-from app.domain.verification_evidence import evidence_operation
-from app.domain.verification_planning import plan_operation
+from app.domain.requirement_creation import RequirementDraft
+from app.domain.verification_assessment import AssessmentDraft, assessment_operation
+from app.domain.verification_evidence import EvidenceDraft, evidence_operation
+from app.domain.verification_planning import PlanDraft, plan_operation
 from app.engineering_tools.calculations import execute
 from app.orchestration.scenario import architectures, assumptions, entity, requirements
+from app.persistence.store import Store
 from app.services.brief import extract
 from app.services.design_inputs import (
     BUDGET_TOOLS,
     CANDIDATES,
     IMPACT_KINDS,
+    EditChanges,
     access_parameter,
     delivery_parameters,
     edited_entity,
@@ -28,10 +38,10 @@ from app.services.requirement_checks import guard_candidate, refresh
 
 
 class Workflow:
-    def __init__(self, store):
+    def __init__(self, store: Store) -> None:
         self.store = store
 
-    def create(self, name, brief):
+    def create(self, name: str, brief: str) -> Model:
         m = Model(name=name, brief=brief)
         m.entities["brief"] = entity(
             "brief", "Mission", name, "human", classification="Human decision", **extract(brief)
@@ -49,7 +59,7 @@ class Workflow:
             m, "human", "Created mission; reference extraction requires explicit scope approval"
         )
 
-    def propose(self, m, agent, entities, kind):
+    def propose(self, m: Model, agent: str, entities: list[Entity], kind: str) -> Proposal:
         for item in entities:
             item.state = "proposed"
         proposal = Proposal(
@@ -93,7 +103,7 @@ class Workflow:
         )
         return proposal
 
-    def decide(self, id, proposal_id, action, reason, revision):
+    def decide(self, id: str, proposal_id: str, action: str, reason: str, revision: int) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         m = old.model_copy(deep=True)
@@ -162,7 +172,7 @@ class Workflow:
                 )
         return self.store.save(m, "human", reason, old)
 
-    def submit(self, id, p):
+    def submit(self, id: str, p: Proposal) -> Model:
         if p.source_study is not None:
             raise ValueError("Study provenance must come from the saved-trial proposal endpoint")
         old = self.store.get(id)
@@ -177,7 +187,7 @@ class Workflow:
         m.proposals[p.id] = p
         return self.store.save(m, p.agent, p.rationale, old)
 
-    def guard(self, m, revision):
+    def guard(self, m: Model, revision: int) -> None:
         if m.archived:
             raise ValueError("Mission is archived; restore it to the active list before editing")
         if m.revision != revision:
@@ -185,7 +195,7 @@ class Workflow:
         if m.baseline:
             raise ValueError("Baseline is immutable; restore a revision to continue")
 
-    def archive(self, id, revision, archived):
+    def archive(self, id: str, revision: int, archived: bool) -> Model:
         old = self.store.get(id)
         if old.revision != revision:
             raise ValueError("Stale revision; reload before changing archive status")
@@ -203,7 +213,9 @@ class Workflow:
             old,
         )
 
-    def analysis(self, m, tool, values, refs, prefix):
+    def analysis(
+        self, m: Model, tool: str, values: Payload, refs: list[str], prefix: str
+    ) -> Payload:
         record = execute(
             tool,
             values,
@@ -285,7 +297,7 @@ class Workflow:
                 m.entities[item.id] = item
         return outputs
 
-    def advance(self, id, revision):
+    def advance(self, id: str, revision: int) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         if old.paused:
@@ -379,7 +391,9 @@ class Workflow:
                 e.modified_at = now()
         return self.store.save(m, "orchestrator", f"Advance: {phase} → {m.phase}", old)
 
-    def select(self, id, revision, candidate, weights, reason):
+    def select(
+        self, id: str, revision: int, candidate: str, weights: dict[str, float], reason: str
+    ) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -434,7 +448,7 @@ class Workflow:
         m.entities[d.id] = d
         return self.store.save(m, "human", reason, old)
 
-    def baseline(self, id, revision, name, confirm):
+    def baseline(self, id: str, revision: int, name: str, confirm: bool) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         if not confirm or old.phase != "Ready for baseline":
@@ -513,7 +527,9 @@ class Workflow:
         m.entities[b.id] = b
         return self.store.save(m, "human", d.data["rationale"], old, baseline=True)
 
-    def propose_study_trial(self, id, study_id, revision, trial_index, reason):
+    def propose_study_trial(
+        self, id: str, study_id: str, revision: int, trial_index: int, reason: str
+    ) -> Model:
         from copy import deepcopy
 
         from app.engineering_tools.calculations import q
@@ -571,7 +587,7 @@ class Workflow:
             ),
         )
 
-    def create_requirement(self, id, revision, draft):
+    def create_requirement(self, id: str, revision: int, draft: RequirementDraft) -> Model:
         from app.domain.requirement_creation import make_requirement
 
         old = self.store.get(id)
@@ -596,7 +612,9 @@ class Workflow:
             updated, "human", "Proposed a new requirement for separate approval", old
         )
 
-    def propose_verification_plan(self, id, requirement_id, revision, draft):
+    def propose_verification_plan(
+        self, id: str, requirement_id: str, revision: int, draft: PlanDraft
+    ) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -611,7 +629,9 @@ class Workflow:
         )
         return self._submit_verification(old, requirement_id, proposal)
 
-    def propose_verification_evidence(self, id, requirement_id, revision, draft):
+    def propose_verification_evidence(
+        self, id: str, requirement_id: str, revision: int, draft: EvidenceDraft
+    ) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -628,7 +648,9 @@ class Workflow:
         )
         return self._submit_verification(old, requirement_id, proposal)
 
-    def propose_verification_assessment(self, id, requirement_id, revision, draft):
+    def propose_verification_assessment(
+        self, id: str, requirement_id: str, revision: int, draft: AssessmentDraft
+    ) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -645,7 +667,7 @@ class Workflow:
         )
         return self._submit_verification(old, requirement_id, proposal)
 
-    def raise_assessment_finding(self, id, requirement_id, body):
+    def raise_assessment_finding(self, id: str, requirement_id: str, body: RaiseFinding) -> Model:
         old = self.store.get(id)
         self.guard(old, body.revision)
         self.no_pending(old)
@@ -658,7 +680,7 @@ class Workflow:
             old,
         )
 
-    def act_on_finding(self, id, finding_id, body):
+    def act_on_finding(self, id: str, finding_id: str, body: FindingAction) -> Model:
         old = self.store.get(id)
         self.guard(old, body.revision)
         self.no_pending(old)
@@ -668,7 +690,7 @@ class Workflow:
             updated, "human", f"{body.action.title()} {finding_id}: {body.reason}", old
         )
 
-    def _submit_verification(self, old, requirement_id, proposal):
+    def _submit_verification(self, old: Model, requirement_id: str, proposal: Proposal) -> Model:
         validate(old, proposal)
         updated = old.model_copy(deep=True)
         proposal.target_revision += 1
@@ -677,7 +699,15 @@ class Workflow:
             updated, "human", f"Proposed {proposal.proposal_type} for {requirement_id}", old
         )
 
-    def edit(self, id, object_id, revision, changes, reason, source_study=None):
+    def edit(
+        self,
+        id: str,
+        object_id: str,
+        revision: int,
+        changes: EditChanges,
+        reason: str,
+        source_study: Payload | None = None,
+    ) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -707,18 +737,18 @@ class Workflow:
         return self.store.save(m, "human", f"Proposed edit to {object_id}: {reason}", old)
 
     @staticmethod
-    def no_pending(m):
+    def no_pending(m: Model) -> None:
         if any(p.status in ["submitted", "challenged"] for p in m.proposals.values()):
             raise ValueError("Resolve pending proposals before changing the design")
 
-    def require_recalculation(self, m):
+    def require_recalculation(self, m: Model) -> None:
         if any(e.kind == "AnalysisRun" for e in m.entities.values()):
             m.phase = "Recalculation required"
         else:
             m.phase = m.resume_phase or m.phase
         m.resume_phase = None
 
-    def after_change(self, m):
+    def after_change(self, m: Model) -> None:
         if m.phase not in ["Impact review", "Recalculation required"]:
             m.resume_phase = m.phase
         if any(e.state == "stale" and e.kind in IMPACT_KINDS for e in m.entities.values()):
@@ -726,7 +756,7 @@ class Workflow:
         else:
             self.require_recalculation(m)
 
-    def review_impact(self, id, revision, reason, confirm):
+    def review_impact(self, id: str, revision: int, reason: str, confirm: bool) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -757,7 +787,7 @@ class Workflow:
         m.entities[decision.id] = decision
         return self.store.save(m, "human", reason, old)
 
-    def initialize_inputs(self, id, revision):
+    def initialize_inputs(self, id: str, revision: int) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -771,7 +801,7 @@ class Workflow:
             m, "systems", "Proposed explicit input objects from recorded sizing basis", old
         )
 
-    def initialize_delivery(self, id, revision):
+    def initialize_delivery(self, id: str, revision: int) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -785,7 +815,7 @@ class Workflow:
         self.propose(m, "systems", delivery_parameters(), "calculation inputs")
         return self.store.save(m, "systems", "Proposed delivery delays for explicit approval", old)
 
-    def initialize_access(self, id, revision):
+    def initialize_access(self, id: str, revision: int) -> Model:
         old = self.store.get(id)
         self.guard(old, revision)
         self.no_pending(old)
@@ -802,7 +832,7 @@ class Workflow:
             old,
         )
 
-    def reopen(self, id, revision, reason):
+    def reopen(self, id: str, revision: int, reason: str) -> Model:
         old = self.store.get(id)
         if old.archived:
             raise ValueError("Restore the archived mission to the active list before reopening")
@@ -819,7 +849,7 @@ class Workflow:
             m, "human", f"Reopened baseline {old.baseline} as a new revision: {reason}", old
         )
 
-    def calculate_design(self, m):
+    def calculate_design(self, m: Model) -> None:
         if any(e.state == "stale" and e.kind in IMPACT_KINDS for e in m.entities.values()):
             raise ValueError("Review affected assumptions, requirements and design inputs first")
         # A recalculation never reuses a stale selection or independent review.

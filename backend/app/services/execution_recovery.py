@@ -4,22 +4,26 @@ import hashlib
 import json
 import os
 from datetime import UTC, datetime, timedelta
+from typing import TypedDict
 
+from app.domain.models import Entity, Model
 from app.services.design_inputs import IMPACT_KINDS
 
 STAGES = ["payload", "evaluate_payload", "bus", "evaluate_bus", "systems"]
 LEASE_SECONDS = 120
 
 
-def utc_now():
+def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def lease_deadline():
+def lease_deadline() -> str:
     return (utc_now() + timedelta(seconds=LEASE_SECONDS)).isoformat()
 
 
-def parse_time(value):
+def parse_time(value: str | None) -> datetime | None:
+    if value is None:
+        return None
     try:
         parsed = datetime.fromisoformat(value)
         return parsed if parsed.tzinfo else None
@@ -27,19 +31,31 @@ def parse_time(value):
         return None
 
 
-def lease_expired(value):
+def lease_expired(value: str | None) -> bool:
     deadline = parse_time(value)
     return deadline is not None and utc_now() >= deadline
 
 
-def fingerprint(model):
+def fingerprint(model: Model) -> str:
     values = {
         k: e.model_dump(mode="json") for k, e in model.entities.items() if e.kind in IMPACT_KINDS
     }
     return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
 
 
-def recovery_details(model, run):
+class RecoveryDetails(TypedDict):
+    available: bool
+    interrupted: bool
+    requires_confirmation: bool
+    lease_expires_at: str | None
+    stage: str
+    completed: list[str]
+    round: int
+    revision: int
+    reason: str
+
+
+def recovery_details(model: Model, run: Entity) -> RecoveryDetails:
     data = run.data
     execution = data.get("execution", {})
     working = data["status"] in ["working", "interrupted"]
@@ -55,7 +71,7 @@ def recovery_details(model, run):
         timestamp = parse_time(started)
         deadline = (timestamp + timedelta(seconds=LEASE_SECONDS)).isoformat() if timestamp else None
     expired = lease_expired(deadline)
-    result = dict(
+    result: RecoveryDetails = dict(
         available=False,
         interrupted=False,
         requires_confirmation=False,
@@ -75,11 +91,9 @@ def recovery_details(model, run):
             else "Cannot establish a safe recovery point; cancel this run"
         )
         return result
-    result.update(
-        interrupted=True,
-        requires_confirmation=working
-        and data["mode"] == "live"
-        and data["stage"] in ["payload", "bus", "systems"],
+    result["interrupted"] = True
+    result["requires_confirmation"] = (
+        working and data["mode"] == "live" and data["stage"] in ["payload", "bus", "systems"]
     )
     reason = None
     if model.archived or model.baseline:
@@ -100,9 +114,9 @@ def recovery_details(model, run):
         keys = ["payload", "evaluate_payload", "bus", "evaluate_bus"][: STAGES.index(data["stage"])]
         if any(not isinstance(data.get(key), dict) for key in keys):
             reason = "Checkpoint evidence is missing; cancel and start a new collaboration"
-    result.update(
-        available=reason is None,
-        reason=reason
-        or "Execution interrupted. Completed tasks are preserved; recover the next unfinished task.",
+    result["available"] = reason is None
+    result["reason"] = (
+        reason
+        or "Execution interrupted. Completed tasks are preserved; recover the next unfinished task."
     )
     return result

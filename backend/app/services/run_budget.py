@@ -3,10 +3,12 @@
 import math
 import os
 from datetime import timedelta
+from typing import TypedDict
 
 from pydantic import Field
 
 from app.agents.design_provider import CALL_TOKEN_RESERVATION
+from app.contracts import Payload
 from app.domain.models import Strict
 from app.services import data_alternatives
 from app.services import execution_recovery as clock
@@ -18,7 +20,12 @@ class Limits(Strict):
     elapsed_seconds: int = Field(default=3600, ge=1, le=86400, strict=True)
 
 
-def configured_price():
+class BudgetTotals(TypedDict):
+    tokens: int
+    cost_eur: float
+
+
+def configured_price() -> float:
     try:
         value = float(os.environ["LLM_MAX_PRICE_PER_MILLION"])
         if not math.isfinite(value) or value <= 0:
@@ -30,7 +37,7 @@ def configured_price():
         ) from None
 
 
-def create(limits, mode):
+def create(limits: Limits, mode: str) -> Payload:
     started = clock.utc_now()
     return dict(
         limits=limits.model_dump(),
@@ -41,7 +48,7 @@ def create(limits, mode):
     )
 
 
-def totals(budget):
+def totals(budget: Payload) -> BudgetTotals:
     entries = budget["attempts"]
     return dict(
         tokens=sum(e["accounted_tokens"] for e in entries),
@@ -49,7 +56,7 @@ def totals(budget):
     )
 
 
-def live_task(data):
+def live_task(data: Payload) -> bool:
     if data.get("workflow") == "requirement-collaboration":
         return data["mode"] == "live" and data["stage"] in ["mission", "formalize", "review"]
     if data["mode"] != "live" or data["stage"] not in ["payload", "bus", "systems"]:
@@ -65,7 +72,7 @@ def live_task(data):
     return True
 
 
-def reason(data, before=False):
+def reason(data: Payload, before: bool = False) -> str | None:
     budget = data.get("budget")
     if not budget:
         return "This legacy run has no complete usage ledger. Cancel and start a collaboration with limits."
@@ -90,7 +97,7 @@ def reason(data, before=False):
     return None
 
 
-def reserve(data, attempt):
+def reserve(data: Payload, attempt: str) -> None:
     live = live_task(data)
     data["budget"]["attempts"].append(
         dict(
@@ -106,7 +113,7 @@ def reserve(data, attempt):
     )
 
 
-def settle(data, attempt, result, elapsed):
+def settle(data: Payload, attempt: str, result: Payload | None, elapsed: float) -> None:
     entry = next(e for e in data["budget"]["attempts"] if e["id"] == attempt)
     entry["elapsed_seconds"] = elapsed
     if not entry["live"]:

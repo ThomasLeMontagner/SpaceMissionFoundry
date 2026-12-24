@@ -5,7 +5,10 @@ No SGP4, J2, atmosphere, terrain, payload scheduling or data-transfer simulation
 """
 
 import math
+from collections.abc import Sequence
+from typing import TypedDict
 
+from app.contracts import Payload
 from app.domain.engineering_inputs import validate_inputs
 from app.engineering_tools.calculations import U, q, quantity
 
@@ -14,11 +17,24 @@ MU = 3.986004418e14
 ROTATION = 7.292115e-5
 
 
-def radians(value):
-    return U.Quantity(value["value"], value["unit"]).to("radian").magnitude
+Vector = tuple[float, float, float]
 
 
-def position(t, radius, inclination, raan, argument, earth_angle):
+class Window(TypedDict):
+    start_s: float
+    end_s: float
+    duration_s: float
+    boundary_truncated: bool
+
+
+def radians(value: Payload) -> float:
+    angle: float = U.Quantity(value["value"], value["unit"]).to("radian").magnitude
+    return angle
+
+
+def position(
+    t: float, radius: float, inclination: float, raan: float, argument: float, earth_angle: float
+) -> Vector:
     u = argument + math.sqrt(MU / radius**3) * t
     node = raan - earth_angle - ROTATION * t
     return (
@@ -30,19 +46,19 @@ def position(t, radius, inclination, raan, argument, earth_angle):
     )
 
 
-def normal(site):
+def normal(site: Payload) -> Vector:
     lat, lon = radians(site["latitude"]), radians(site["longitude"])
     return (math.cos(lat) * math.cos(lon), math.cos(lat) * math.sin(lon), math.sin(lat))
 
 
-def elevation(satellite, site_normal):
+def elevation(satellite: Vector, site_normal: Vector) -> float:
     line = tuple(satellite[i] - RADIUS * site_normal[i] for i in range(3))
     distance = math.sqrt(sum(x * x for x in line))
     return math.asin(max(-1, min(1, sum(line[i] * site_normal[i] for i in range(3)) / distance)))
 
 
-def windows(flags, dt, horizon):
-    result = []
+def windows(flags: Sequence[bool], dt: float, horizon: float) -> list[Window]:
+    result: list[Window] = []
     start = None
     for index in range(len(flags) + 1):
         visible = index < len(flags) and flags[index]
@@ -62,7 +78,7 @@ def windows(flags, dt, horizon):
     return result
 
 
-def largest_gap(events, horizon):
+def largest_gap(events: list[Window], horizon: float) -> float:
     cursor, gap = 0.0, 0.0
     for event in events:
         gap = max(gap, event["start_s"] - cursor)
@@ -70,7 +86,7 @@ def largest_gap(events, horizon):
     return max(gap, horizon - cursor)
 
 
-def calculate(inputs):
+def calculate(inputs: Payload) -> Payload:
     altitude = q(inputs["altitude"], "m")
     if not 100000 <= altitude <= 2000000:
         raise ValueError("Preliminary access model supports LEO altitudes from 100 to 2000 km")
@@ -89,7 +105,7 @@ def calculate(inputs):
     mask = radians(values["minimum_elevation"])
     targets, stations = values["targets"], values["stations"]
     normals = [normal(s) for s in targets + stations]
-    flags = [[] for _ in normals]
+    flags: list[list[bool]] = [[] for _ in normals]
     union = []
     track = []
     stride = max(1, math.ceil(count / 2000))

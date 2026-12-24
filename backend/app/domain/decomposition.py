@@ -1,11 +1,13 @@
 """Extractive, source-bound child requirements; no inferred numeric targets or parent roll-up."""
 
+from typing import Self
 from uuid import uuid4
 
 from pydantic import Field, model_validator
 
+from app.contracts import Payload
 from app.domain.formalization import Formalization
-from app.domain.models import Entity, Relation, Strict
+from app.domain.models import Classification, Entity, Model, Proposal, Relation, Strict
 
 
 class Child(Strict):
@@ -16,7 +18,7 @@ class Child(Strict):
     unresolved: list[str] = Field(min_length=1, max_length=5)
 
     @model_validator(mode="after")
-    def text(self):
+    def text(self) -> Self:
         if (
             len(self.source_quote.strip()) < 3
             or not self.rationale.strip()
@@ -34,7 +36,7 @@ class Decomposition(Strict):
     limitations: list[str] = Field(min_length=1, max_length=5)
 
     @model_validator(mode="after")
-    def text(self):
+    def text(self) -> Self:
         if not self.basis.strip() or any(not q.strip() or len(q) > 1000 for q in self.limitations):
             raise ValueError("Explain the decomposition and its limitations")
         if len({c.source_quote.strip().casefold() for c in self.children}) != len(self.children):
@@ -42,14 +44,14 @@ class Decomposition(Strict):
         return self
 
 
-def sources(data):
+def sources(data: Payload) -> dict[str, str]:
     return {
         "parent": data["source_requirement"]["title"],
         **{f"answer-{i}": a["answer"] for i, a in enumerate(data.get("answers", []))},
     }
 
 
-def validate_plan(data, raw):
+def validate_plan(data: Payload, raw: object) -> Decomposition:
     plan = Decomposition.model_validate(raw)
     texts = sources(data)
     for child in plan.children:
@@ -62,7 +64,7 @@ def validate_plan(data, raw):
     return plan
 
 
-def children_exist(model, parent):
+def children_exist(model: Model, parent: str) -> bool:
     return any(
         e.kind == "Requirement"
         and e.data.get("decomposition", {}).get("parent_id") == parent
@@ -71,7 +73,9 @@ def children_exist(model, parent):
     )
 
 
-def make_child(data, run_id, child, index, ident=None):
+def make_child(
+    data: Payload, run_id: str, child: Child, index: int, ident: str | None = None
+) -> Entity:
     parent = data["source_requirement"]
     criterion = data["criteria"][child.criterion_id]["criterion"] if child.criterion_id else None
     scope = Formalization(
@@ -87,7 +91,7 @@ def make_child(data, run_id, child, index, ident=None):
         title=child.source_quote,
         owner="systems",
         state="proposed",
-        classification="Explicit assumption",
+        classification=Classification.ASSUMPTION,
         relations=[
             Relation(type="derives_from", target=parent["id"]),
             Relation(type="evidenced_by", target=run_id),
@@ -112,7 +116,7 @@ def make_child(data, run_id, child, index, ident=None):
     )
 
 
-def validate_submission(model, proposal):
+def validate_submission(model: Model, proposal: Proposal) -> None:
     refs = [model.entities.get(ref) for ref in proposal.evidence_references]
     runs = [
         r

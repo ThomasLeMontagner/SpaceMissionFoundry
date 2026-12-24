@@ -3,17 +3,19 @@
 import csv
 import io
 
+from app.contracts import Payload
+from app.domain.models import Model
 from app.domain.requirement_coverage import add_coverage
 
 ACTIVE = {"accepted", "stale"}
 KINDS = {"Objective", "Requirement", "Function", "Component"}
 
 
-def report(model):
+def report(model: Model) -> Payload:
     nodes = {key: item for key, item in model.entities.items() if item.kind in KINDS}
     active = {key: item for key, item in nodes.items() if item.state in ACTIVE}
     edges = []
-    links = {}
+    links: dict[tuple[str, str], list[tuple[str, bool]]] = {}
     for key, item in sorted(active.items()):
         for rel in item.relations:
             allowed = None
@@ -25,8 +27,8 @@ def report(model):
                 allowed = {"Component"}
             if allowed is None:
                 continue
-            target = model.entities.get(rel.target)
-            valid = bool(target and target.kind in allowed and target.state in ACTIVE)
+            endpoint = model.entities.get(rel.target)
+            valid = bool(endpoint and endpoint.kind in allowed and endpoint.state in ACTIVE)
             edges.append(dict(source=key, target=rel.target, relation=rel.type, valid=valid))
             links.setdefault((key, rel.type), []).append((rel.target, valid))
     rows = []
@@ -36,7 +38,8 @@ def report(model):
         warnings = set()
         objectives, ancestors = set(), set()
         # Iterative DFS distinguishes cycles from shared ancestors in a DAG.
-        visiting, done = set(), set()
+        visiting: set[str] = set()
+        done: set[str] = set()
         pending = [(key, False)]
         while pending:
             current, leaving = pending.pop()
@@ -127,7 +130,7 @@ def report(model):
     )
 
 
-def csv_report(data):
+def csv_report(data: Payload) -> str:
     stream = io.StringIO(newline="")
     writer = csv.writer(stream)
     writer.writerow(
@@ -155,7 +158,7 @@ def csv_report(data):
         ]
     )
 
-    def safe(value):
+    def safe(value: object) -> str:
         text = str(value)
         return (
             "'" + text

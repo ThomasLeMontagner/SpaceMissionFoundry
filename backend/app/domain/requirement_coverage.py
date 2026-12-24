@@ -2,7 +2,9 @@
 
 from collections import defaultdict
 
+from app.contracts import Payload
 from app.domain.assessment_findings import is_assessment_finding
+from app.domain.models import Entity, Model
 from app.domain.verification_assessment import assessment_id, is_assessment
 from app.domain.verification_evidence import (
     find_current_plan,
@@ -13,7 +15,7 @@ from app.domain.verification_evidence import (
 CANDIDATES = ("wide", "selective")
 
 
-def recorded_check(model, req, candidate):
+def recorded_check(model: Model, req: Entity, candidate: str) -> str:
     """Report the recorded outcome without running a new engineering analysis."""
     check = model.entities.get(f"check-{req.id}-{candidate}")
     if req.state == "stale" or (check and check.state == "stale"):
@@ -28,8 +30,8 @@ def recorded_check(model, req, candidate):
         return "unverified"
     status = check.data.get("status")
     if status == "stale":
-        return status
-    if status not in ("pass", "fail"):
+        return "stale"
+    if not isinstance(status, str) or status not in ("pass", "fail"):
         return "unverified"
     if not req.data.get("criterion"):
         return "unverified"
@@ -46,7 +48,7 @@ def recorded_check(model, req, candidate):
     return status
 
 
-def add_coverage(model, rows):
+def add_coverage(model: Model, rows: list[Payload]) -> Payload:
     sources = defaultdict(list)
     blockers = defaultdict(list)
     for item in model.entities.values():
@@ -69,7 +71,8 @@ def add_coverage(model, rows):
         }
         claim = model.entities.get(assessment_id(req.id))
         assessed = bool(
-            revisions
+            plan
+            and revisions
             and claim
             and is_assessment(claim)
             and matches_plan(claim, req, plan)
@@ -79,8 +82,8 @@ def add_coverage(model, rows):
             complete=not row["warnings"],
             plan=plan.id if plan else None,
             sources=sorted(revisions),
-            assessment=claim.id if assessed else None,
-            conclusion=claim.data["conclusion"] if assessed else None,
+            assessment=claim.id if assessed and claim else None,
+            conclusion=claim.data["conclusion"] if assessed and claim else None,
             critical_findings=sorted(blockers[req.id]),
             checks={c: recorded_check(model, req, c) for c in CANDIDATES},
         )

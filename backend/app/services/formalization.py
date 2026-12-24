@@ -6,12 +6,14 @@ from uuid import uuid4
 
 from pydantic import Field
 
+from app.contracts import Payload
 from app.domain.formalization import Formalization
-from app.domain.models import Operation, Proposal, Strict
+from app.domain.models import Entity, Model, Operation, Proposal, Strict
 from app.domain.protocol import validate
 from app.domain.requirement_checks import METRICS, Criterion
 from app.domain.requirement_quality import report
 from app.orchestration.scenario import entity
+from app.persistence.store import Store
 from app.services.workflow import Workflow
 
 
@@ -32,7 +34,7 @@ class Submit(Strict):
     confirm_full_coverage: bool = Field(default=False, strict=True)
 
 
-def inspect(requirement):
+def inspect(requirement: Entity) -> Payload:
     suggestion = None
     # Extract only an explicit acquisition-to-delivery deadline. Never map mass
     # to deployer volume, nor fabricate values for lifetime, quality or cost.
@@ -86,7 +88,7 @@ def inspect(requirement):
     )
 
 
-def overview(model):
+def overview(model: Model) -> Payload:
     requirements = [
         e
         for e in model.entities.values()
@@ -106,11 +108,11 @@ def overview(model):
 
 
 class Formalizer:
-    def __init__(self, store):
+    def __init__(self, store: Store) -> None:
         self.store = store
         self.workflow = Workflow(store)
 
-    def source(self, mission_id, requirement_id, revision):
+    def source(self, mission_id: str, requirement_id: str, revision: int) -> tuple[Model, Entity]:
         model = self.store.get(mission_id)
         self.workflow.guard(model, revision)
         self.workflow.no_pending(model)
@@ -123,7 +125,7 @@ class Formalizer:
             raise ValueError("Choose an accepted or stale requirement")
         return model, requirement
 
-    def note(self, mission_id, requirement_id, request):
+    def note(self, mission_id: str, requirement_id: str, request: Note) -> Model:
         model, requirement = self.source(mission_id, requirement_id, request.revision)
         if len(request.question.strip()) < 3:
             raise ValueError("Describe the clarification question")
@@ -177,7 +179,13 @@ class Formalizer:
             model,
         )
 
-    def propose(self, mission_id, requirement_id, request, source_run_id=None):
+    def propose(
+        self,
+        mission_id: str,
+        requirement_id: str,
+        request: Submit,
+        source_run_id: str | None = None,
+    ) -> Model:
         model, requirement = self.source(mission_id, requirement_id, request.revision)
         questions = list(request.open_questions)
         answered = (
@@ -218,13 +226,15 @@ class Formalizer:
                 questions.append(note.data["question"])
         if request.coverage == "full" and not request.confirm_full_coverage:
             raise ValueError("Explicitly confirm that the criterion covers the entire requirement")
-        scope = Formalization(
-            statement=requirement.title,
-            criterion=request.criterion,
-            coverage=request.coverage,
-            basis=request.basis,
-            open_questions=questions,
-            clarification_ids=identifiers,
+        scope = Formalization.model_validate(
+            dict(
+                statement=requirement.title,
+                criterion=request.criterion,
+                coverage=request.coverage,
+                basis=request.basis,
+                open_questions=questions,
+                clarification_ids=identifiers,
+            )
         )
         proposed = requirement.model_copy(deep=True)
         proposed.owner, proposed.state = "human", "proposed"

@@ -7,20 +7,21 @@ from typing import Protocol
 
 import httpx
 
+from app.contracts import Payload
 from app.domain.models import Proposal
 
 
 class Provider(Protocol):
-    def propose(self, context: dict, candidate: Proposal) -> Proposal: ...
+    def propose(self, context: Payload, candidate: Proposal) -> Proposal: ...
 
 
 class MockProvider:
-    def propose(self, context, candidate):
+    def propose(self, context: Payload, candidate: Proposal) -> Proposal:
         return Proposal.model_validate(candidate.model_dump())
 
 
 class OpenAICompatibleProvider:
-    def propose(self, context, candidate):
+    def propose(self, context: Payload, candidate: Proposal) -> Proposal:
         output_limit = min(int(os.getenv("MAX_LLM_TOKENS", "2000")), 512)
         if output_limit < 64:
             raise ValueError("Token allowance exhausted")
@@ -73,7 +74,7 @@ class OpenAICompatibleProvider:
         return result
 
 
-def provider():
+def provider() -> Provider:
     mode = os.getenv("LLM_PROVIDER", "mock")
     if mode == "mock":
         return MockProvider()

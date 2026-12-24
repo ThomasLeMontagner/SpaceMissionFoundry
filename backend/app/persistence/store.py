@@ -1,9 +1,14 @@
 import os
+from sqlite3 import Connection
+from typing import List, Never
 from uuid import uuid4
 
 from sqlalchemy import JSON, Integer, String, create_engine, event, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+from sqlalchemy.pool import ConnectionPoolEntry
 
+from app.contracts import BaselineSummary, MissionSummary, Payload, SavedStudy, StudySummary
 from app.domain.models import Model, now
 
 
@@ -15,22 +20,22 @@ class MissionRow(Base):
     __tablename__ = "missions"
     id: Mapped[str] = mapped_column(String, primary_key=True)
     revision: Mapped[int] = mapped_column(Integer)
-    model: Mapped[dict] = mapped_column(JSON)
+    model: Mapped[Payload] = mapped_column(JSON)
 
 
 class RevisionRow(Base):
     __tablename__ = "revisions"
     mission_id: Mapped[str] = mapped_column(String, primary_key=True)
     revision: Mapped[int] = mapped_column(Integer, primary_key=True)
-    snapshot: Mapped[dict] = mapped_column(JSON)
-    event: Mapped[dict] = mapped_column(JSON)
+    snapshot: Mapped[Payload] = mapped_column(JSON)
+    event: Mapped[Payload] = mapped_column(JSON)
 
 
 class BaselineRow(Base):
     __tablename__ = "baselines"
     id: Mapped[str] = mapped_column(String, primary_key=True)
     mission_id: Mapped[str] = mapped_column(String, index=True)
-    snapshot: Mapped[dict] = mapped_column(JSON)
+    snapshot: Mapped[Payload] = mapped_column(JSON)
 
 
 class RelationshipRow(Base):
@@ -48,10 +53,10 @@ class StudyRow(Base):
     mission_id: Mapped[str] = mapped_column(String, index=True)
     name: Mapped[str] = mapped_column(String)
     created_at: Mapped[str] = mapped_column(String)
-    result: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[Payload] = mapped_column(JSON)
 
 
-def immutable(*args):
+def immutable(*args: object) -> Never:
     raise ValueError("History and baselines are append-only")
 
 
@@ -61,19 +66,19 @@ for table in [RevisionRow, BaselineRow, RelationshipRow, StudyRow]:
 
 
 class Store:
-    def __init__(self, url=None):
-        url = url or os.getenv("DATABASE_URL", "sqlite:///./mission-foundry.db")
+    def __init__(self, url: str | None = None) -> None:
+        database_url = url or os.environ.get("DATABASE_URL", "sqlite:///./mission-foundry.db")
         self.engine = create_engine(
-            url,
+            database_url,
             connect_args={"check_same_thread": False, "timeout": 30}
-            if url.startswith("sqlite")
+            if database_url.startswith("sqlite")
             else {},
         )
         if self.engine.dialect.name == "sqlite":
             event.listen(self.engine, "connect", self.configure_sqlite)
 
     @staticmethod
-    def configure_sqlite(connection, record):
+    def configure_sqlite(connection: Connection, record: ConnectionPoolEntry) -> None:
         # Keep readers independent of commits without weakening synchronous durability.
         cursor = connection.cursor()
         try:
@@ -86,17 +91,17 @@ class Store:
         finally:
             cursor.close()
 
-    def initialize(self):
+    def initialize(self) -> None:
         Base.metadata.create_all(self.engine)
 
-    def get(self, mission_id):
+    def get(self, mission_id: str) -> Model:
         with Session(self.engine) as s:
             row = s.get(MissionRow, mission_id)
             if not row:
                 raise KeyError("Mission does not exist")
             return Model.model_validate(row.model)
 
-    def save_study(self, mission_id, name, result):
+    def save_study(self, mission_id: str, name: str, result: Payload) -> SavedStudy:
         with Session(self.engine) as s, s.begin():
             if self.engine.dialect.name == "sqlite":
                 # SQLite ignores FOR UPDATE. Reserve its writer before reading the
@@ -121,7 +126,7 @@ class Store:
                 result=result,
             )
 
-    def studies(self, mission_id):
+    def studies(self, mission_id: str) -> list[StudySummary]:
         self.get(mission_id)
         with Session(self.engine) as s:
             return [
@@ -140,7 +145,7 @@ class Store:
                 )
             ]
 
-    def study(self, mission_id, study_id):
+    def study(self, mission_id: str, study_id: str) -> SavedStudy:
         self.get(mission_id)
         with Session(self.engine) as s:
             row = s.get(StudyRow, study_id)
@@ -154,7 +159,7 @@ class Store:
                 result=row.result,
             )
 
-    def list(self, archived=False):
+    def list(self, archived: bool = False) -> list[MissionSummary]:
         with Session(self.engine) as s:
             return [
                 {
@@ -167,7 +172,14 @@ class Store:
                 if r.model.get("archived", False) == archived
             ]
 
-    def save(self, model, actor, reason, previous=None, baseline=False):
+    def save(
+        self,
+        model: Model,
+        actor: str,
+        reason: str,
+        previous: Model | None = None,
+        baseline: bool = False,
+    ) -> Model:
         expected = previous.revision if previous else -1
         model.revision = expected + 1
         model.modified_at = now()
@@ -211,7 +223,7 @@ class Store:
                     .where(MissionRow.id == model.id, MissionRow.revision == expected)
                     .values(revision=model.revision, model=snapshot)
                 )
-                if result.rowcount != 1:
+                if not isinstance(result, CursorResult) or result.rowcount != 1:
                     raise ValueError("Stale revision; reload before retrying")
             else:
                 s.add(MissionRow(id=model.id, revision=model.revision, model=snapshot))
@@ -235,7 +247,7 @@ class Store:
                 s.add(BaselineRow(id=model.baseline, mission_id=model.id, snapshot=snapshot))
         return model
 
-    def history(self, mission_id):
+    def history(self, mission_id: str) -> List[Payload]:
         with Session(self.engine) as s:
             return [
                 r.event
@@ -246,14 +258,14 @@ class Store:
                 )
             ]
 
-    def revision(self, mission_id, revision):
+    def revision(self, mission_id: str, revision: int) -> Model:
         with Session(self.engine) as s:
             row = s.get(RevisionRow, (mission_id, revision))
             if not row:
                 raise KeyError("Revision does not exist")
             return Model.model_validate(row.snapshot)
 
-    def baselines(self, mission_id):
+    def baselines(self, mission_id: str) -> List[BaselineSummary]:
         self.get(mission_id)
         with Session(self.engine) as s:
             return sorted(
@@ -270,7 +282,7 @@ class Store:
                 key=lambda item: item["revision"],
             )
 
-    def baseline(self, mission_id, baseline_id=None):
+    def baseline(self, mission_id: str, baseline_id: str | None = None) -> Payload:
         model = self.get(mission_id)
         with Session(self.engine) as s:
             key = baseline_id or model.baseline

@@ -1,21 +1,32 @@
-from app.domain.models import Entity, Relation
+from collections.abc import Iterable
+
+from app.contracts import Payload, QuantityValue
+from app.domain.models import Classification, Entity, Kind, Relation
 
 BRIEF = "Design a 12U CubeSat mission that detects and monitors wildfires over southern Europe. Deliver useful imagery within 30 minutes of acquisition, operate for at least two years, use a rideshare launch, and remain within a €12 million programme budget."
 
 
-def entity(id, kind, title, owner="systems", refs=(), classification="Explicit assumption", **data):
+def entity(
+    id: str,
+    kind: Kind,
+    title: str,
+    owner: str = "systems",
+    refs: Iterable[str] = (),
+    classification: Classification | str = "Explicit assumption",
+    **data: object,
+) -> Entity:
     return Entity(
         id=id,
         kind=kind,
         title=title,
         owner=owner,
-        classification=classification,
+        classification=Classification(classification),
         relations=[Relation(type="depends_on", target=r) for r in refs],
         data=data,
     )
 
 
-def assumptions():
+def assumptions() -> list[Entity]:
     rows = [
         (
             "scope",
@@ -58,7 +69,7 @@ def assumptions():
     ]
 
 
-def requirements():
+def requirements() -> list[Entity]:
     objective = entity(
         "objective",
         "Objective",
@@ -114,7 +125,7 @@ def requirements():
     return result
 
 
-def architectures():
+def architectures() -> list[Entity]:
     return [
         entity(
             "wide",
@@ -217,11 +228,11 @@ def architectures():
     ]
 
 
-def Q(v, u):
+def Q(v: float, u: str) -> QuantityValue:
     return {"value": v, "unit": u}
 
 
-def inputs(candidate, orbital=None):
+def inputs(candidate: str, orbital: Payload | None = None) -> dict[str, Payload]:
     selective = candidate == "selective"
     return {
         "mass": {

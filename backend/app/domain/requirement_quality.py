@@ -2,14 +2,17 @@
 
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 
+from app.contracts import Payload
 from app.domain.formalization import Formalization
+from app.domain.models import Entity, Model
 from app.domain.requirement_checks import Criterion
 
 ACTIVE = {"accepted", "stale"}
 
 
-def report(model):
+def report(model: Model) -> Payload:
     nodes = {
         e.id: e
         for e in model.entities.values()
@@ -18,7 +21,14 @@ def report(model):
     requirements = {key: e for key, e in nodes.items() if e.kind == "Requirement"}
     findings = []
 
-    def add(e, code, message, action, related=(), quote=None):
+    def add(
+        e: Entity,
+        code: str,
+        message: str,
+        action: str,
+        related: Iterable[str] = (),
+        quote: str | None = None,
+    ) -> None:
         findings.append(
             dict(
                 id=f"{e.id}:{code}",

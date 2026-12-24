@@ -2,10 +2,11 @@ import csv
 import io
 import json
 
+from app.contracts import Payload
 from app.domain.models import now
 
 
-def report(model):
+def report(model: Payload) -> str:
     lines = [
         f"# {model['name']} — Mission concept report",
         "",
@@ -67,7 +68,7 @@ def report(model):
     return "\n".join(lines)
 
 
-def csv_export(model):
+def csv_export(model: Payload) -> str:
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(

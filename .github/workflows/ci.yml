@@ -45,6 +45,7 @@ jobs:
         run: |
           .venv/bin/ruff check backend
           .venv/bin/ruff format --check backend
+          (cd backend && ../.venv/bin/mypy app migrations)
           .venv/bin/pytest backend/tests -q
       - name: Migrate and test PostgreSQL
         env:
