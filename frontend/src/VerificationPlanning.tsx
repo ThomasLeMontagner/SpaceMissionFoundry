@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Entity, Model } from "./types";
 import {
   RaiseAssessmentFinding,
@@ -105,7 +105,8 @@ function PlanEditor({
   act,
   onInspect,
   onReview,
-}: Props & { row: Row }) {
+  editor,
+}: Props & { row: Row; editor: React.Ref<HTMLElement> }) {
   const { req, plan, status, checks } = row;
   const [editing, setEditing] = useState(!plan);
   const [draft, setDraft] = useState(() => ({
@@ -135,7 +136,12 @@ function PlanEditor({
     );
   const locked = model.baseline || model.archived;
   return (
-    <article className="plan-editor" aria-label="Verification plan details">
+    <article
+      ref={editor}
+      tabIndex={-1}
+      className="plan-editor"
+      aria-label="Verification plan details"
+    >
       <div className="row">
         <span className="eyebrow">
           {req.id} · r{req.revision} · {req.data.priority}
@@ -323,11 +329,17 @@ function PlanEditor({
   );
 }
 
-export default function VerificationPlanning(props: Props) {
+export default function VerificationPlanning(
+  props: Props & { initialRequirement?: string },
+) {
   const { model } = props;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All requirements");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(props.initialRequirement ?? "");
+  const editor = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (props.initialRequirement) editor.current?.focus();
+  }, [props.initialRequirement]);
   const sources = evidenceByPlan(model);
   const rows = Object.values(model.entities)
     .filter(
@@ -478,6 +490,7 @@ export default function VerificationPlanning(props: Props) {
                 ))}
               </div>
               <PlanEditor
+                editor={editor}
                 key={`${active.req.id}:${active.req.revision}:${active.plan?.revision}`}
                 row={active}
                 {...props}

@@ -1233,3 +1233,103 @@ footer span {
   margin: 6px 0;
   white-space: pre-wrap;
 }
+
+.requirement-coverage {
+  border-block: 1px solid #dce5e8;
+  padding: 18px 0;
+  margin: 20px 0;
+}
+.requirement-coverage h3 {
+  margin-bottom: 6px;
+}
+.requirement-coverage p {
+  margin: 6px 0 12px;
+  color: #48606e;
+  font-size: 14px;
+}
+.coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.coverage-tile {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  background: #f7fafb;
+  border-color: #d5dee4;
+  color: #344f5e;
+  font-size: 13px;
+  padding: 14px;
+  align-content: space-between;
+}
+.coverage-tile:nth-last-child(-n + 2) {
+  grid-column: span 2;
+}
+.coverage-tile:hover,
+.coverage-tile[aria-pressed="true"] {
+  border-color: #12695e;
+  background: #eaf6f2;
+}
+.coverage-tile[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px #12695e;
+}
+.coverage-tile strong {
+  font:
+    600 21px "Space Grotesk",
+    sans-serif;
+  color: #142c3b;
+}
+.coverage-tile small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.coverage-track {
+  display: block;
+  background: #dce6ea;
+  border-radius: 6px;
+  height: 6px;
+  overflow: hidden;
+}
+.coverage-track span {
+  display: block;
+  height: 100%;
+  background: #12695e;
+}
+@media (max-width: 1050px) {
+  .coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .coverage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coverage-tile:nth-last-child(-n + 2) {
+    grid-column: auto;
+  }
+}
+.traceability-notes {
+  margin: 14px 0 20px;
+  color: #48606e;
+  font-size: 13px;
+}
+.traceability-notes summary {
+  cursor: pointer;
+}
+.traceability-table tr[data-selected="true"] {
+  background: #f0f8f6;
+}
+.traceability-detail {
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+.traceability-detail .text-button {
+  display: block;
+}
+.traceability-detail h3:focus-visible,
+.plan-editor:focus-visible {
+  outline: 3px solid #df9d2c;
+  outline-offset: 3px;
+}

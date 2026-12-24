@@ -2,11 +2,11 @@
 
 ## System Requirements Specification
 
-**Version:** 0.34
+**Version:** 0.35
 
 **Status:** Requirements revision — initial bounded agent collaboration slice
 
-**Date:** 2026-12-20
+**Date:** 2026-12-24
 
 **Working description:** A multi-agent systems-engineering environment for designing space missions.
 
@@ -207,6 +207,10 @@ Priority uses **Must**, **Should**, and **Could**. “Must” requirements defin
 | MF-REQ-032 | Owners shall be able to filter traceability rows, inspect referenced records and export the complete report as JSON or CSV for the displayed revision without modifying mission or baseline state. Exported reports shall distinguish structural reachability from satisfaction/verification, and CSV cells shall be protected against formula interpretation. | Must | Test |
 | MF-REQ-033 | The mission owner shall be able to propose one mission-wide verification plan per accepted requirement and revise it through separate human approval. Each plan shall identify the requirement and its revision, method, verification level, success criterion, required evidence, responsible person or role, review milestone and rationale. Rejection or challenge shall preserve the previously accepted plan. | Must | Test |
 | MF-REQ-034 | The workbench shall distinguish unplanned, planned and outdated requirements, filter unresolved candidate checks, and retain prior plans for reassessment when requirements change. Plan approval shall preserve calculation results, concept selection and outstanding obligations. Historical revisions and baseline exports shall retain the recorded plan. | Must | Test |
+| MF-REQ-035 | The system shall calculate revision-specific coverage across accepted and stale requirements. It shall count each requirement once per metric, distinguishing structurally complete traces, current approved plans, approved evidence, current assessments, blocking assessment findings and recorded check outcomes for each concept. Missing, stale or invalid calculation evidence shall never count as a pass. | Must | Test |
+| MF-REQ-036 | Owners shall be able to filter coverage gaps, combine filters with traceability search, inspect blocking assessment findings and open verification planning for the selected requirement. Filters shall preserve the revision-wide totals and complete JSON and CSV exports. Viewing coverage shall leave mission state and verification conclusions unchanged. | Must | Demonstration |
+
+Requirement coverage (v0.35) uses all active requirements as the denominator, including those awaiting review. When there are none, the workbench explains how to start and omits percentages. A complete trace connects a requirement to an originating objective and an explicitly assigned component directly or through a function, with no structural warnings. A current assessment covers the exact approved source revisions, even when disputed. An open critical assessment finding or one awaiting resolution acceptance counts against its requirement even after the underlying assessment changes. These measures describe separate aspects of the design and confer no approval or verification credit.
 
 Verification planning scope (v0.31) covers intended work across the reference concepts. The owner may choose analysis, test, inspection, demonstration or review at mission, system, subsystem or component level. The responsible party and milestone are descriptive. A plan neither runs a test nor supplies evidence. Missing or outdated plans are advisory. Existing approval gates still apply, including resolution of pending proposals before baselining.
 

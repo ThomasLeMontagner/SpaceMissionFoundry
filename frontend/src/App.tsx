@@ -105,6 +105,7 @@ export default function App() {
     [archivedList, setArchivedList] = useState<MissionSummary[]>([]),
     [showArchived, setShowArchived] = useState(false),
     [tab, setTab] = useState("Overview"),
+    [planTarget, setPlanTarget] = useState(""),
     [name, setName] = useState(""),
     [brief, setBrief] = useState(""),
     [error, setError] = useState(""),
@@ -139,6 +140,7 @@ export default function App() {
     setPast(null);
     setDetail(null);
     setQuery("");
+    setPlanTarget("");
   }, [model?.id]);
   function receiveModel(next: Model) {
     setModel((current) =>
@@ -466,6 +468,7 @@ export default function App() {
             aria-label={t}
             className={"nav " + (tab === t ? "active" : "")}
             onClick={() => {
+              setPlanTarget("");
               setTab(t);
               setPast(null);
             }}
@@ -970,6 +973,10 @@ export default function App() {
             )}
             {tab === "Traceability" && (
               <TraceabilityView
+                onPlan={(id) => {
+                  setPlanTarget(id);
+                  setTab("Verification planning");
+                }}
                 key={model.id}
                 model={model}
                 onInspect={(id) => show(model.entities[id])}
@@ -986,6 +993,7 @@ export default function App() {
             )}
             {tab === "Verification planning" && (
               <VerificationPlanning
+                initialRequirement={planTarget}
                 onReview={() => setTab("Conflicts & review")}
                 key={model.id}
                 model={model}

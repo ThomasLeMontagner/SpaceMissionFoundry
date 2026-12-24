@@ -214,4 +214,19 @@ test("open a critical assessment finding and explicitly waive it after review", 
     review.getByText("critical · open", { exact: true }),
   ).toBeVisible();
   await review.screenshot({ path: "test-results/assessment-findings.png" });
+  await button("Traceability").click();
+  const trace = page.getByRole("region", { name: "Traceability explorer" });
+  await trace
+    .getByRole("button", { name: "Show affected requirements" })
+    .click();
+  await expect(trace.getByText(/1 of 5 requirements shown/)).toBeVisible();
+  await expect(
+    trace.getByRole("button", { name: "Show gaps · No current assessment" }),
+  ).toContainText("1 / 5");
+  await trace
+    .getByRole("button", { name: "Receipt was five minutes late" })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Receipt was five minutes late",
+  );
 });

@@ -1,6 +1,6 @@
 # Requirements traceability
 
-This matrix covers all 238 requirements in [Mission Foundry v0.34](../mission-foundry-requirements.md). It describes the local wildfire CubeSat workflow, including owner-managed assessment findings. See the [validation record](validation.md) for executed tests and their limits.
+This matrix covers all 240 requirements in [Mission Foundry v0.35](../mission-foundry-requirements.md). It describes the local wildfire CubeSat workflow, including revision-specific requirement coverage. See the [validation record](validation.md) for executed tests and their limits.
 
 - **Implemented** means the reference workflow supports the stated behavior.
 - **Partial** means part of the requirement is available. The row identifies the remaining gap.
@@ -15,7 +15,7 @@ Each requirement counts once, regardless of priority or effort. Evidence links p
 | [7.1 Mission definition](#71-mission-definition) | 6 | 4 | 1 | 11 |
 | [7.2 Agent definition and orchestration](#72-agent-definition-and-orchestration) | 6 | 7 | 2 | 15 |
 | [7.3 Shared engineering model](#73-shared-engineering-model) | 7 | 2 | 2 | 11 |
-| [7.4 Requirements engineering](#74-requirements-engineering) | 31 | 3 | 0 | 34 |
+| [7.4 Requirements engineering](#74-requirements-engineering) | 34 | 2 | 0 | 36 |
 | [7.5 Architecture and interfaces](#75-architecture-and-interfaces) | 9 | 5 | 1 | 15 |
 | [7.6 Engineering analyses and budgets](#76-engineering-analyses-and-budgets) | 25 | 4 | 1 | 30 |
 | [7.7 Evidence, assumptions, and claims](#77-evidence-assumptions-and-claims) | 6 | 6 | 0 | 12 |
@@ -33,7 +33,7 @@ Each requirement counts once, regardless of priority or effort. Evidence links p
 | [8.5 Explainability and usability](#85-explainability-and-usability) | 3 | 1 | 0 | 4 |
 | [8.6 Maintainability and extensibility](#86-maintainability-and-extensibility) | 1 | 3 | 0 | 4 |
 | [8.7 Observability and cost control](#87-observability-and-cost-control) | 0 | 4 | 0 | 4 |
-| **Total** | **142** | **83** | **13** | **238** |
+| **Total** | **145** | **82** | **13** | **240** |
 
 ## 7.1 Mission definition
 
@@ -100,7 +100,7 @@ Each requirement counts once, regardless of priority or effort. Evidence links p
 | MF-REQ-007 | Implemented | Requirements and proposals require rationale. Decomposed children also retain their source. | [Model](../backend/app/domain/models.py) · [Tests](../backend/tests/test_decomposition.py) |
 | MF-REQ-008 | Implemented | Agent-generated requirements remain proposals until human approval. | [Model](../backend/app/domain/protocol.py) · [Browser](../frontend/tests/workflow.spec.ts) |
 | MF-REQ-009 | Implemented | Creation and reviewed replacements preserve revision history and prior baselines. | [Tests](../backend/tests/test_requirement_creation.py) · [Browser](../frontend/tests/iteration.spec.ts) |
-| MF-REQ-010 | Partial | Planning counts and structural warnings are available. There is no combined coverage and traceability completeness metric. | [Model](../backend/app/domain/traceability.py) · [UI](../frontend/src/VerificationPlanning.tsx) |
+| MF-REQ-010 | Implemented | Traceability shows separate counts and percentages for complete traces, plans, evidence, assessments and recorded passes for each concept. | [Model](../backend/app/domain/requirement_coverage.py) · [UI](../frontend/src/RequirementCoverage.tsx) |
 | MF-REQ-011 | Implemented | The metric registry checks inclusive comparisons, finite nonnegative thresholds and compatible units. | [Tests](../backend/tests/test_requirement_checks.py) |
 | MF-REQ-012 | Implemented | Candidate checks link requirements to analysis evidence with actual values, units and revision provenance. | [Service](../backend/app/services/requirement_checks.py) · [Tests](../backend/tests/test_requirement_checks.py) |
 | MF-REQ-013 | Implemented | Pass, fail, stale and unverified are distinct from approval. Changed inputs invalidate checks until recalculation. | [Tests](../backend/tests/test_requirement_checks.py) |
@@ -125,6 +125,8 @@ Each requirement counts once, regardless of priority or effort. Evidence links p
 | MF-REQ-032 | Implemented | Filters and inspection use the displayed revision. JSON and formula-protected CSV export the full read-only report. | [Tests](../backend/tests/test_traceability.py) · [Browser](../frontend/tests/traceability.spec.ts) |
 | MF-REQ-033 | Implemented | Owners propose or revise a plan tied to one requirement revision. Rejection or challenge preserves the accepted plan. | [Tests](../backend/tests/test_verification_planning.py) |
 | MF-REQ-034 | Implemented | Planning filters distinguish missing and outdated plans from candidate checks. Earlier plans remain available for reassessment. | [UI tests](../frontend/src/VerificationPlanning.test.tsx) · [Browser](../frontend/tests/verification-planning.spec.ts) |
+| MF-REQ-035 | Implemented | Counts use unique active requirements at one revision. Tests cover stale sources, disputed assessments, multiple critical findings and both candidates. | [Tests](../backend/tests/test_requirement_coverage.py) · [Model](../backend/app/domain/requirement_coverage.py) |
+| MF-REQ-036 | Implemented | Gap filters combine with search. Owners can inspect critical findings and open the selected plan. Exports keep all requirements. | [UI tests](../frontend/src/TraceabilityView.test.tsx) · [Traceability flow](../frontend/tests/traceability.spec.ts) · [Findings flow](../frontend/tests/verification-evidence.spec.ts) |
 
 ## 7.5 Architecture and interfaces
 
