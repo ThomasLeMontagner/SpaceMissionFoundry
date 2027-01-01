@@ -1,10 +1,11 @@
 """Separate, bounded review contract; no design operations or fabricated tool outputs."""
 
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
 from app.agents.design_provider import request_json
+from app.contracts import Payload, Usage
 from app.domain.models import Strict
 
 Evidence = Literal[
@@ -17,20 +18,23 @@ Evidence = Literal[
 ]
 
 
-class Finding(Strict):
+class FindingBase(Strict):
     severity: Literal["advisory", "blocking"]
     summary: str = Field(min_length=3, max_length=1000)
+
+
+class Finding(FindingBase):
     evidence: list[Evidence] = Field(min_length=1, max_length=6)
 
 
-class SystemsReview(Strict):
+class Review[F: FindingBase](Strict):
     recommendation: Literal["submit", "revise", "clarify"]
     rationale: str = Field(min_length=3, max_length=1500)
-    findings: list[Finding] = Field(min_length=1, max_length=8)
+    findings: list[F] = Field(min_length=1, max_length=8)
     follow_up: str = Field(default="", max_length=1000)
 
     @model_validator(mode="after")
-    def consistent(self):
+    def consistent(self) -> Self:
         if not self.rationale.strip() or any(not f.summary.strip() for f in self.findings):
             raise ValueError("Review explanations cannot be blank")
         if self.recommendation == "submit" and any(f.severity == "blocking" for f in self.findings):
@@ -40,7 +44,11 @@ class SystemsReview(Strict):
         return self
 
 
-def review(context, mode):
+class SystemsReview(Review[Finding]):
+    pass
+
+
+def review(context: Payload, mode: str) -> tuple[SystemsReview, Usage]:
     if mode == "simulation":
         return SystemsReview(
             recommendation="submit",

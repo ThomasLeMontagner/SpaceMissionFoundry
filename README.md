@@ -130,9 +130,12 @@ For missions created before editable input groups existed, reopen the baseline a
 
 ## Validation
 
+Strict mypy checks cover the Python application and Alembic migrations. Shared record types live in [the backend contracts module](backend/app/contracts.py). Use `Payload` for JSON objects whose fields vary by tool or entity, and define a typed record for a stable structure.
+
 ```bash
 .venv/bin/ruff check backend
 .venv/bin/ruff format --check backend
+(cd backend && ../.venv/bin/mypy app migrations)
 .venv/bin/pytest backend/tests -q
 npm run build --prefix frontend
 npm test --prefix frontend
@@ -176,7 +179,7 @@ This is a working **reference-scenario vertical MVP**, not completion of every M
 
 See [the validation record](docs/validation.md) for executed checks and explicit limits, and [the JSON schema](docs/architecture/mission-model.schema.json) for the versioned export format.
 
-GitHub Actions is configured to run lint/format checks, SQLite and migrated PostgreSQL regression suites, the frontend build/tests, and the full Playwright suite on pushes and pull requests. The workflow has read-only repository permissions and uses no paid model credentials. Local validation does not establish the status of a hosted Actions run.
+GitHub Actions is configured to run lint and format checks, strict backend type checking, SQLite and migrated PostgreSQL regression suites, the frontend build/tests, and the full Playwright suite on pushes and pull requests. The workflow has read-only repository permissions and uses no paid model credentials. Local validation does not establish the status of a hosted Actions run.
 
 ### Requirement clarification and formalization
 

@@ -1,15 +1,22 @@
 """Requirement conclusions are computed from recorded evidence, never supplied by users."""
 
 import math
+from typing import Protocol
 
+from app.contracts import Payload
 from app.domain.formalization import apply_scope
-from app.domain.models import Relation
+from app.domain.models import Entity, Model, Relation
 from app.domain.requirement_checks import METRICS, Criterion
 from app.engineering_tools.calculations import U, q
 from app.orchestration.scenario import entity
 
 
-def evaluate(model, requirement, candidate):
+class EvidenceSource(Protocol):
+    revision: int
+    entities: dict[str, Entity]
+
+
+def evaluate(model: EvidenceSource, requirement: Entity, candidate: str) -> Entity:
     criterion = requirement.data.get("criterion")
     data = dict(
         requirement=requirement.id,
@@ -67,7 +74,7 @@ def evaluate(model, requirement, candidate):
     return make_check(requirement, candidate, data, refs)
 
 
-def make_check(requirement, candidate, data, refs):
+def make_check(requirement: Entity, candidate: str, data: Payload, refs: list[Relation]) -> Entity:
     apply_scope(requirement, data)
     check = entity(
         f"check-{requirement.id}-{candidate}",
@@ -85,7 +92,7 @@ def make_check(requirement, candidate, data, refs):
     return check
 
 
-def refresh(model):
+def refresh(model: Model) -> None:
     requirements = [e for e in model.entities.values() if e.kind == "Requirement"]
     for requirement in requirements:
         for candidate in ("wide", "selective"):
@@ -93,7 +100,7 @@ def refresh(model):
             model.entities[check.id] = check
 
 
-def guard_candidate(model, candidate):
+def guard_candidate(model: Model, candidate: str) -> None:
     for requirement in model.entities.values():
         if requirement.kind == "Requirement" and requirement.data.get("priority") == "must":
             check = evaluate(model, requirement, candidate)

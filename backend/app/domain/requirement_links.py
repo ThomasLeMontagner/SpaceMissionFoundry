@@ -1,11 +1,13 @@
 """Validate changed requirement derivations against the whole proposed graph."""
 
+from app.domain.models import Entity, Model, Proposal
 
-def parent_ids(entity):
+
+def parent_ids(entity: Entity) -> set[str]:
     return {r.target for r in entity.relations if r.type == "derives_from"}
 
 
-def validate_links(model, proposal):
+def validate_links(model: Model, proposal: Proposal) -> None:
     replacements = {op.entity.id: op.entity for op in proposal.operations}
     graph = {**model.entities, **replacements}
     for op in proposal.operations:
@@ -27,7 +29,8 @@ def validate_links(model, proposal):
             if target in replacements and parent.state not in {"proposed", "accepted", "stale"}:
                 raise ValueError("Proposed parents must remain active")
         # Reject reachable cycles too: attaching a child to an existing cycle is unsafe.
-        visiting, done = set(), set()
+        visiting: set[str] = set()
+        done: set[str] = set()
         stack = [(e.id, False)]
         while stack:
             key, leaving = stack.pop()

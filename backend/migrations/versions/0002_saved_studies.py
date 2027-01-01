@@ -7,7 +7,7 @@ revision = "0002"
 down_revision = "0001"
 
 
-def upgrade():
+def upgrade() -> None:
     op.create_table(
         "sensitivity_studies",
         sa.Column("id", sa.String(), primary_key=True),
@@ -28,5 +28,5 @@ def upgrade():
             )
 
 
-def downgrade():
+def downgrade() -> None:
     raise RuntimeError("Destructive study history downgrade is intentionally unsupported")

@@ -1,16 +1,37 @@
 """Conservative reference-brief extraction; unmatched information remains explicitly unknown."""
 
 import re
+from typing import Literal, NotRequired, TypedDict
 
 
-def extract(brief: str) -> dict:
+class Constraint(TypedDict):
+    original: NotRequired[str]
+    status: Literal["stated", "unknown"]
+
+
+class ExtractedBrief(TypedDict):
+    mission_statement: str
+    operating_domain: str
+    objectives: list[str]
+    constraints: dict[str, Constraint]
+    preferences: list[str]
+    stakeholders: list[str]
+    success_criteria: str
+    schedule_assumptions: str
+    cost_assumptions: str
+    missing_information: list[str]
+    clarification_questions: list[str]
+    extraction_method: str
+
+
+def extract(brief: str) -> ExtractedBrief:
     patterns = {
         "form_factor": r"\b(\d+)\s*U\b",
         "latency": r"\b(\d+)\s*minutes?\b",
         "programme_budget": r"(?:€|EUR\s*)(\d+(?:\.\d+)?)\s*million",
         "lifetime": r"\b(\d+|two)\s*years?\b",
     }
-    constraints = {}
+    constraints: dict[str, Constraint] = {}
     for name, pattern in patterns.items():
         match = re.search(pattern, brief, re.IGNORECASE)
         constraints[name] = (

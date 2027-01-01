@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from pydantic import Field, field_validator
 
+from app.contracts import Payload
 from app.domain.models import Strict
 from app.engineering_tools.calculations import execute, q
 
@@ -17,13 +18,13 @@ class ImpactAssumptions(Strict):
 
     @field_validator("basis")
     @classmethod
-    def nonblank(cls, value):
+    def nonblank(cls, value: str) -> str:
         if len(value.strip()) < 3:
             raise ValueError("Explain the source and applicability of these assumptions")
         return value.strip()
 
 
-def derived_inputs(data, option):
+def derived_inputs(data: Payload, option: Payload) -> tuple[Payload, Payload, Payload]:
     a = ImpactAssumptions.model_validate(data["impact_assumptions"])
     baseline = data["inputs"]["data"]
     storage_delta = max(0, option["storage_gbit"] - q(baseline["storage"], "Gbit"))
@@ -75,7 +76,7 @@ def derived_inputs(data, option):
     )
 
 
-def evaluate(data, option):
+def evaluate(data: Payload, option: Payload) -> Payload:
     if not data.get("impact_assumptions"):
         return dict(
             impact_status="unverified",

@@ -7,7 +7,7 @@ revision = "0001"
 down_revision = None
 
 
-def upgrade():
+def upgrade() -> None:
     op.create_table(
         "missions",
         sa.Column("id", sa.String(), primary_key=True),
@@ -46,5 +46,5 @@ def upgrade():
             )
 
 
-def downgrade():
+def downgrade() -> None:
     raise RuntimeError("Destructive history downgrade is intentionally unsupported")

@@ -7,12 +7,19 @@ from uuid import uuid4
 
 from pydantic import Field
 
-from app.agents.requirement_provider import perform
+from app.agents.requirement_provider import (
+    CriterionChoice,
+    IndependentReview,
+    MissionQuestions,
+    perform,
+)
+from app.contracts import Payload
 from app.domain.decomposition import children_exist, make_child, validate_plan
-from app.domain.models import Operation, Proposal, Strict, now
+from app.domain.models import Entity, Model, Operation, Proposal, Strict, now
 from app.domain.protocol import validate
 from app.domain.requirement_checks import Criterion
 from app.orchestration.scenario import entity
+from app.persistence.store import Store
 from app.services import run_budget
 from app.services.collaboration import advance_pending_metadata, record, stop_execution
 from app.services.execution_recovery import lease_deadline, lease_expired
@@ -42,23 +49,25 @@ class Retry(Strict):
     acknowledge_unknown: bool = Field(default=False, strict=True)
 
 
-def get_run(model, ident):
+def get_run(model: Model, ident: str) -> Entity:
     run = model.entities.get(ident)
     if not run or run.kind != "AgentRun" or run.data.get("workflow") != WORKFLOW:
         raise ValueError("Requirement collaboration does not belong to this mission")
     return run
 
 
-def current_source(model, data):
+def current_source(model: Model, data: Payload) -> bool:
     req = model.entities.get(data["input_id"])
-    return req and req.model_dump(mode="json") == data["source_requirement"]
+    return req is not None and req.model_dump(mode="json") == data["source_requirement"]
 
 
 class RequirementCollaboration:
-    def __init__(self, store):
+    def __init__(self, store: Store) -> None:
         self.store, self.workflow = store, Workflow(store)
 
-    def load(self, mission_id, ident, revision, source=True):
+    def load(
+        self, mission_id: str, ident: str, revision: int, source: bool = True
+    ) -> tuple[Model, Entity]:
         model = self.store.get(mission_id)
         self.workflow.guard(model, revision)
         self.workflow.no_pending(model)
@@ -69,7 +78,7 @@ class RequirementCollaboration:
             raise ValueError("Requirement changed; cancel and start a new collaboration")
         return model, run
 
-    def start(self, mission_id, request):
+    def start(self, mission_id: str, request: Start) -> Model:
         model, requirement = Formalizer(self.store).source(
             mission_id, request.requirement_id, request.revision
         )
@@ -161,7 +170,7 @@ class RequirementCollaboration:
         m.entities[run.id] = run
         return self.store.save(m, "human", "Started requirement collaboration", model)
 
-    def answer(self, mission_id, ident, request):
+    def answer(self, mission_id: str, ident: str, request: Answers) -> Model:
         model, old = self.load(mission_id, ident, request.revision)
         d = old.data
         self.unclaimed(d)
@@ -201,7 +210,7 @@ class RequirementCollaboration:
         )
         return self.store.save(m, "human", "Recorded requirement answers", model)
 
-    def cancel(self, mission_id, ident, revision):
+    def cancel(self, mission_id: str, ident: str, revision: int) -> Model:
         model = self.store.get(mission_id)
         self.workflow.guard(model, revision)
         old = get_run(model, ident)
@@ -222,7 +231,7 @@ class RequirementCollaboration:
         advance_pending_metadata(m)
         return self.store.save(m, "human", "Cancelled requirement collaboration", model)
 
-    def retry(self, mission_id, ident, request):
+    def retry(self, mission_id: str, ident: str, request: Retry) -> Model:
         model, old = self.load(mission_id, ident, request.revision)
         d = old.data
         execution = d.get("execution", {})
@@ -269,13 +278,13 @@ class RequirementCollaboration:
         return self.store.save(m, "human", "Prepared requirement task retry", model)
 
     @staticmethod
-    def unclaimed(data):
+    def unclaimed(data: Payload) -> None:
         if data.get("execution", {}).get("status") == "running":
             raise ValueError(
                 "Automatic progression owns this run; wait for completion or recover an expired checkpoint"
             )
 
-    def begin_execution(self, mission_id, ident, revision):
+    def begin_execution(self, mission_id: str, ident: str, revision: int) -> Model:
         model, old = self.load(mission_id, ident, revision)
         d = old.data
         self.unclaimed(d)
@@ -300,7 +309,7 @@ class RequirementCollaboration:
         )
         return self.store.save(m, "human", "Requested requirement agent progression", model)
 
-    def execute_remaining(self, mission_id, ident, execution_id):
+    def execute_remaining(self, mission_id: str, ident: str, execution_id: str) -> None:
         reason = "Stopped for owner action"
         try:
             # At most the three role tasks; never loop across clarification rounds.
@@ -344,7 +353,9 @@ class RequirementCollaboration:
             # A competing write wins. An uncleared claim expires for recovery.
             return
 
-    def step(self, mission_id, ident, revision, execution_id=None):
+    def step(
+        self, mission_id: str, ident: str, revision: int, execution_id: str | None = None
+    ) -> Model:
         model, old = self.load(mission_id, ident, revision)
         d = old.data
         execution = d.get("execution", {})
@@ -395,15 +406,13 @@ class RequirementCollaboration:
         started = perf_counter()
         try:
             result, usage = perform(d["stage"], context, d["mode"])
-            if (
-                d["stage"] == "formalize"
-                and d.get("study") != "decomposition"
-                and result.criterion_id is not None
-                and result.criterion_id not in d["criteria"]
-            ):
-                raise ValueError("Agent selected an unsourced criterion")
-            if d["stage"] == "formalize" and d.get("study") == "decomposition":
-                validate_plan(d, result.model_dump())
+            if d["stage"] == "formalize":
+                if d.get("study") == "decomposition":
+                    validate_plan(d, result.model_dump())
+                elif not isinstance(result, CriterionChoice):
+                    raise ValueError("Expected a requirement criterion")
+                elif result.criterion_id is not None and result.criterion_id not in d["criteria"]:
+                    raise ValueError("Agent selected an unsourced criterion")
             failure = None
         except Exception:
             result, usage, failure = (
@@ -442,6 +451,7 @@ class RequirementCollaboration:
             run.data.update(status="failed", error=failure)
             record(run, "failed", d["stage"], "human", failure)
         else:
+            assert result is not None
             payload = result.model_dump()
             stage = d["stage"]
             record(
@@ -453,6 +463,7 @@ class RequirementCollaboration:
                 payload,
             )
             if stage == "mission":
+                assert isinstance(result, MissionQuestions)
                 questions = list(dict.fromkeys([*result.questions, *d["source_questions"]]))
                 run.data.update(
                     mission=payload,
@@ -468,6 +479,7 @@ class RequirementCollaboration:
                     if d.get("study") == "decomposition"
                     else bool(run.data["proposal"]["criterion_id"])
                 )
+                assert isinstance(result, IndependentReview)
                 questions = result.questions or (
                     []
                     if has_criterion
@@ -482,7 +494,7 @@ class RequirementCollaboration:
                 )
         return self.store.save(m, "orchestrator", "Recorded requirement task result", latest)
 
-    def submit(self, mission_id, ident, revision):
+    def submit(self, mission_id: str, ident: str, revision: int) -> Model:
         model, run = self.load(mission_id, ident, revision)
         d = run.data
         self.unclaimed(d)

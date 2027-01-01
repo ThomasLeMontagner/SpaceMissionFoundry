@@ -1,6 +1,6 @@
 """Typed criteria and a closed registry of preliminary analysis outputs."""
 
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import model_validator
 
@@ -39,7 +39,7 @@ class Criterion(Strict):
     threshold: Quantity
 
     @model_validator(mode="after")
-    def compatible(self):
+    def compatible(self) -> Self:
         if self.metric not in METRICS:
             raise ValueError("Unsupported requirement metric")
         if self.metric == "delivery.maximum_latency" and self.operator != "<=":

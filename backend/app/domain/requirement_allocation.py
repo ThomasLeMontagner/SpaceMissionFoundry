@@ -1,11 +1,13 @@
 """Explicit requirement responsibility links, never satisfaction evidence."""
 
+from app.domain.models import Entity, Model, Proposal
 
-def allocation_ids(entity):
+
+def allocation_ids(entity: Entity) -> set[str]:
     return {r.target for r in entity.relations if r.type == "allocated_to"}
 
 
-def validate_allocations(model, proposal):
+def validate_allocations(model: Model, proposal: Proposal) -> None:
     proposed = {op.entity.id: op.entity for op in proposal.operations}
     graph = {**model.entities, **proposed}
     for op in proposal.operations:

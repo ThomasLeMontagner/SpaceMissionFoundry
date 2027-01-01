@@ -7,6 +7,7 @@ import os
 import httpx
 from pydantic import Field
 
+from app.contracts import Payload, Usage
 from app.domain.models import Strict
 from app.engineering_tools.calculations import q
 
@@ -19,7 +20,7 @@ class DutyProposal(Strict):
     rationale: str = Field(min_length=3, max_length=2000)
 
 
-def propose(role, context, mode):
+def propose(role: str, context: Payload, mode: str) -> tuple[DutyProposal, Usage]:
     if mode == "simulation":
         duty = 0.1
         if role == "bus":
@@ -55,7 +56,9 @@ def propose(role, context, mode):
     return request_json(instructions, context, DutyProposal)
 
 
-def request_json(instructions, context, contract):
+def request_json[T: Strict](
+    instructions: str, context: Payload, contract: type[T]
+) -> tuple[T, Usage]:
     if os.getenv("LLM_PROVIDER", "mock") != "openai-compatible":
         raise ValueError("Configure an openai-compatible provider before choosing live execution")
     try:

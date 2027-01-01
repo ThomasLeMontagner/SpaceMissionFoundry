@@ -1,6 +1,6 @@
 """Reviewed synthesis of all current owner findings for one plan criterion."""
 
-from app.domain.models import Classification, Entity, Operation, Relation, Strict
+from app.domain.models import Classification, Entity, Model, Operation, Proposal, Relation, Strict
 from app.domain.verification_evidence import current_plan, is_verification_evidence, matches_plan
 from app.domain.verification_planning import Description
 
@@ -11,15 +11,15 @@ class AssessmentDraft(Strict):
     follow_up: Description
 
 
-def is_assessment(item):
+def is_assessment(item: Entity) -> bool:
     return item.kind == "Claim" and item.data.get("record_type") == "verification_assessment"
 
 
-def assessment_id(requirement_id):
+def assessment_id(requirement_id: str) -> str:
     return f"verification-assessment-{requirement_id}"
 
 
-def conclusion(findings):
+def conclusion(findings: set[str]) -> str:
     if {"supports", "contradicts"} <= findings:
         return "disputed"
     if findings == {"supports"}:
@@ -29,7 +29,7 @@ def conclusion(findings):
     return "inconclusive"
 
 
-def assessment_operation(model, requirement_id, draft: AssessmentDraft):
+def assessment_operation(model: Model, requirement_id: str, draft: AssessmentDraft) -> Operation:
     req, plan = current_plan(model, requirement_id)
     sources = sorted(
         (
@@ -79,14 +79,17 @@ def assessment_operation(model, requirement_id, draft: AssessmentDraft):
     )
 
 
-def validate_assessment(model, proposal):
+def validate_assessment(model: Model, proposal: Proposal) -> None:
     if proposal.agent != "human" or len(proposal.operations) != 1:
         raise ValueError("Verification assessments require one owner-authored claim")
     op = proposal.operations[0]
     draft = AssessmentDraft.model_validate(
         {key: op.entity.data.get(key) for key in AssessmentDraft.model_fields}
     )
-    expected = assessment_operation(model, op.entity.data.get("requirement"), draft)
+    requirement_id = op.entity.data.get("requirement")
+    if not isinstance(requirement_id, str):
+        raise ValueError("A requirement identifier is required")
+    expected = assessment_operation(model, requirement_id, draft)
     exclude = {"entity": {"created_at", "modified_at"}}
     if (
         proposal.rationale != draft.rationale
@@ -96,7 +99,7 @@ def validate_assessment(model, proposal):
         raise ValueError("Assessment must reflect all current evidence and their revisions")
 
 
-def review_restored_assessments(snapshot, current):
+def review_restored_assessments(snapshot: Model, current: Model) -> None:
     # Restoring a changed source assigns it a new revision, even if the plan is unchanged.
     changed = {
         key

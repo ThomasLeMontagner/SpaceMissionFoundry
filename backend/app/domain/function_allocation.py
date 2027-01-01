@@ -1,12 +1,15 @@
 """Reviewed functional-to-physical responsibility links and structural diagnostics."""
 
-from app.domain.models import Relation
+from collections.abc import Iterable
+
+from app.contracts import Payload
+from app.domain.models import Entity, Model, Proposal, Relation
 from app.domain.requirement_allocation import allocation_ids
 
 ACTIVE = {"accepted", "stale"}
 
 
-def allocated_function(prior, targets):
+def allocated_function(prior: Entity, targets: Iterable[str]) -> Entity:
     item = prior.model_copy(deep=True)
     item.data.pop("allocated_element", None)
     item.relations = [r for r in item.relations if r.type != "allocated_to"] + [
@@ -15,7 +18,7 @@ def allocated_function(prior, targets):
     return item
 
 
-def validate_functions(model, proposal):
+def validate_functions(model: Model, proposal: Proposal) -> None:
     replacements = {op.entity.id: op.entity for op in proposal.operations}
     graph = {**model.entities, **replacements}
     for op in proposal.operations:
@@ -50,7 +53,7 @@ def validate_functions(model, proposal):
                 raise ValueError("Component allocation targets must be accepted or stale")
 
 
-def reset_scope(model, affected):
+def reset_scope(model: Model, affected: set[str]) -> None:
     for key in affected:
         item = model.entities[key]
         if item.kind == "Requirement":
@@ -66,7 +69,7 @@ def reset_scope(model, affected):
             )
 
 
-def report(model):
+def report(model: Model) -> Payload:
     functions = [e for e in model.entities.values() if e.kind == "Function" and e.state in ACTIVE]
     components = [e for e in model.entities.values() if e.kind == "Component" and e.state in ACTIVE]
     component_ids = {e.id for e in components}

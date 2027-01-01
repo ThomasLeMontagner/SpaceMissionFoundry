@@ -5,35 +5,36 @@ from time import perf_counter
 
 from pint import UnitRegistry
 
+from app.contracts import AnalysisRecord, Payload, QuantityValue
 from app.domain.models import now
 
-U = UnitRegistry()
+U: UnitRegistry[float] = UnitRegistry()
 VERSION = "1.0"
 
 
-def q(value, unit):
+def q(value: object, unit: str) -> float:
     if not isinstance(value, dict) or set(value) != {"value", "unit"}:
         raise ValueError("Quantities require value and unit")
-    result = U.Quantity(value["value"], value["unit"]).to(unit).magnitude
+    result: float = U.Quantity(value["value"], value["unit"]).to(unit).magnitude
     if not math.isfinite(result) or result < 0:
         raise ValueError("Quantities must be finite and nonnegative")
     return result
 
 
-def quantity(value, unit):
+def quantity(value: float, unit: str) -> QuantityValue:
     if not math.isfinite(value):
         raise ValueError("Non-finite result")
     return {"value": round(value, 6), "unit": unit}
 
 
-def fraction(value):
+def fraction(value: object) -> float:
     result = q(value, "dimensionless")
     if result > 1:
         raise ValueError("Fraction must be between zero and one")
     return result
 
 
-def mass(i):
+def mass(i: Payload) -> Payload:
     entries = [
         {
             "name": e["name"],
@@ -53,7 +54,7 @@ def mass(i):
     )
 
 
-def power(i):
+def power(i: Payload) -> Payload:
     duration = q(i["period"], "hour")
     eclipse = q(i["eclipse"], "hour")
     if duration <= 0 or eclipse >= duration:
@@ -78,7 +79,7 @@ def power(i):
     )
 
 
-def data(i):
+def data(i: Payload) -> Payload:
     rate = q(i["rate"], "bit/second")
     compression = q(i["compression"], "dimensionless")
     if compression < 1:
@@ -93,7 +94,7 @@ def data(i):
     )
 
 
-def link(i):
+def link(i: Payload) -> Payload:
     frequency = q(i["frequency"], "Hz")
     distance = q(i["range"], "m")
     rate = q(i["rate"], "bit/second")
@@ -124,7 +125,7 @@ def link(i):
     )
 
 
-def orbit(i):
+def orbit(i: Payload) -> Payload:
     radius = 6371000 + q(i["altitude"], "m")
     period = 2 * math.pi * math.sqrt(radius**3 / 3.986004418e14)
     eclipse = period * math.asin(6371000 / radius) / math.pi
@@ -136,7 +137,7 @@ def orbit(i):
     )
 
 
-def trade(i):
+def trade(i: Payload) -> Payload:
     weights = i["weights"]
     if (
         not weights
@@ -149,16 +150,16 @@ def trade(i):
         if set(criteria) != set(weights) or any(not 0 <= v <= 5 for v in criteria.values()):
             raise ValueError("Scores must cover criteria on a 0–5 scale")
         scores[name] = round(sum(weights[k] * criteria[k] for k in weights), 6)
-    return {"scores": scores, "recommendation": max(scores, key=scores.get)}
+    return {"scores": scores, "recommendation": max(scores, key=scores.__getitem__)}
 
 
-def access(inputs):
+def access(inputs: Payload) -> Payload:
     from app.engineering_tools.access import calculate
 
     return calculate(inputs)
 
 
-def delivery(inputs):
+def delivery(inputs: Payload) -> Payload:
     from app.engineering_tools.delivery import simulate
 
     return simulate(inputs)
@@ -176,9 +177,11 @@ TOOLS = dict(
 )
 
 
-def execute(name, inputs, revision, assumptions=None):
+def execute(
+    name: str, inputs: Payload, revision: int, assumptions: list[str] | None = None
+) -> AnalysisRecord:
     started = perf_counter()
-    record = dict(
+    record: AnalysisRecord = dict(
         tool=name,
         version=VERSION,
         inputs=inputs,
@@ -197,6 +200,7 @@ def execute(name, inputs, revision, assumptions=None):
         if name in ["access", "delivery"]:
             record["warnings"].extend(record["outputs"].get("limitations", []))
     except Exception as exc:
-        record.update(status="invalid", errors=[str(exc)])
+        record["status"] = "invalid"
+        record["errors"] = [str(exc)]
     record["elapsed_seconds"] = perf_counter() - started
     return record

@@ -1,10 +1,12 @@
 """Structured requirement assistance; models select sourced criteria, never invent values."""
 
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
 from app.agents.design_provider import request_json
+from app.contracts import Payload, Usage
+from app.domain.decomposition import Decomposition
 from app.domain.models import Strict
 
 
@@ -13,7 +15,7 @@ class MissionQuestions(Strict):
     questions: list[str] = Field(max_length=5)
 
     @model_validator(mode="after")
-    def text(self):
+    def text(self) -> Self:
         if not self.summary.strip() or any(not q.strip() or len(q) > 1000 for q in self.questions):
             raise ValueError("Provide bounded, nonblank clarification questions")
         return self
@@ -25,7 +27,7 @@ class CriterionChoice(Strict):
     limitations: list[str] = Field(min_length=1, max_length=5)
 
     @model_validator(mode="after")
-    def text(self):
+    def text(self) -> Self:
         if not self.basis.strip() or any(not q.strip() or len(q) > 1000 for q in self.limitations):
             raise ValueError("Explain the scope and remaining limitations")
         return self
@@ -38,7 +40,7 @@ class IndependentReview(Strict):
     questions: list[str] = Field(max_length=5)
 
     @model_validator(mode="after")
-    def text(self):
+    def text(self) -> Self:
         if not self.rationale.strip() or any(
             not q.strip() or len(q) > 1000 for q in [*self.findings, *self.questions]
         ):
@@ -50,12 +52,16 @@ class IndependentReview(Strict):
         return self
 
 
-def perform(stage, context, mode):
+RequirementResponse = MissionQuestions | CriterionChoice | Decomposition | IndependentReview
+
+
+def perform(stage: str, context: Payload, mode: str) -> tuple[RequirementResponse, Usage]:
     if context.get("study") == "decomposition":
         from app.agents.decomposition_provider import perform as decompose
 
         return decompose(stage, context, mode)
     if mode == "simulation":
+        result: RequirementResponse
         # Demonstrates the workflow only; does not interpret owner answers.
         if stage == "mission":
             result = MissionQuestions(
@@ -85,7 +91,7 @@ def perform(stage, context, mode):
                 ],
             )
         return result, {"tokens": 0, "cost": 0, "basis": "simulation; no model call"}
-    contracts = {
+    contracts: dict[str, type[RequirementResponse]] = {
         "mission": MissionQuestions,
         "formalize": CriterionChoice,
         "review": IndependentReview,

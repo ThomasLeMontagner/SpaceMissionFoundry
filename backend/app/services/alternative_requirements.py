@@ -1,14 +1,21 @@
 """Candidate-local exploratory checks; never overwrite accepted verification evidence."""
 
-from types import SimpleNamespace
+from dataclasses import dataclass
 
+from app.contracts import Payload
 from app.domain.models import Entity
 from app.engineering_tools.calculations import execute
 from app.orchestration.scenario import entity
 from app.services import requirement_checks
 
 
-def geometry(data, count):
+@dataclass
+class OptionEvidence:
+    revision: int
+    entities: dict[str, Entity]
+
+
+def geometry(data: Payload, count: int) -> Payload:
     orbit = execute("orbit", data["inputs"]["orbit"], data["source_revision"])
     access = execute(
         "access",
@@ -17,15 +24,15 @@ def geometry(data, count):
     )
     products = sum(len(t["windows"]) for t in access["outputs"].get("targets", []))
     if products * count > 3000:
-        access.update(
-            status="invalid",
-            outputs={},
-            errors=["Study exceeds 3,000 product cases per stage; shorten the access horizon."],
-        )
+        access["status"] = "invalid"
+        access["outputs"] = {}
+        access["errors"] = [
+            "Study exceeds 3,000 product cases per stage; shorten the access horizon."
+        ]
     return dict(orbit=orbit, access=access)
 
 
-def evaluate(data, option_inputs, row, shared):
+def evaluate(data: Payload, option_inputs: Payload, row: Payload, shared: Payload) -> Payload:
     access = shared["access"]
     outputs = access["outputs"] if access["status"] == "valid" else {}
     delivery = execute(
@@ -45,7 +52,7 @@ def evaluate(data, option_inputs, row, shared):
     )
     # Only freshly evaluated option evidence is available. No accepted source analyses
     # can accidentally satisfy a requirement about this proposed configuration.
-    model = SimpleNamespace(revision=data["source_revision"], entities={})
+    model = OptionEvidence(revision=data["source_revision"], entities={})
     for tool, result in {
         **shared,
         **{k: row[k] for k in ["data", "link", "mass", "power"] if k in row},
@@ -97,7 +104,7 @@ def evaluate(data, option_inputs, row, shared):
     )
 
 
-def summary(row):
+def summary(row: Payload) -> Payload:
     """Bound provider context without hiding failed/unknown checks or their basis."""
     return dict(
         id=row["id"],

@@ -3,10 +3,11 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
+from app.contracts import Payload
 from app.domain.engineering_inputs import validate_inputs
 from app.domain.function_allocation import allocated_function
 from app.domain.interfaces import DataContract
-from app.domain.models import Relation, Strict
+from app.domain.models import Entity, Model, Relation, Strict
 from app.domain.requirement_allocation import allocation_ids
 from app.domain.requirement_checks import Criterion
 from app.domain.requirement_links import parent_ids
@@ -33,7 +34,7 @@ class EditChanges(Strict):
 
     @field_validator("parent_ids", "allocation_ids")
     @classmethod
-    def distinct_parents(cls, values):
+    def distinct_parents(cls, values: list[str] | None) -> list[str] | None:
         if values is not None and (
             any(not v.strip() or len(v) > 200 for v in values) or len(set(values)) != len(values)
         ):
@@ -43,7 +44,7 @@ class EditChanges(Strict):
     data_contract: DataContract | None = None
     criterion: Criterion | None = None
     title: str | None = Field(default=None, min_length=1, max_length=2000)
-    inputs: dict | None = None
+    inputs: Payload | None = None
     rationale: str | None = Field(default=None, min_length=1, max_length=2000)
     impact: str | None = Field(default=None, min_length=1, max_length=2000)
     confidence: float | None = Field(default=None, ge=0, le=1)
@@ -56,7 +57,7 @@ class EditChanges(Strict):
 
     @field_validator("title", "rationale", "impact", "validation_plan")
     @classmethod
-    def nonempty_text(cls, value):
+    def nonempty_text(cls, value: str | None) -> str | None:
         if value is not None:
             value = value.strip()
             if not value:
@@ -64,12 +65,12 @@ class EditChanges(Strict):
         return value
 
 
-def parameter_id(candidate, tool):
+def parameter_id(candidate: str, tool: str) -> str:
     return f"{candidate}-{tool}-inputs"
 
 
-def access_values():
-    def site(name, latitude, longitude):
+def access_values() -> Payload:
+    def site(name: str, latitude: float, longitude: float) -> Payload:
         return dict(name=name, latitude=Q(latitude, "deg"), longitude=Q(longitude, "deg"))
 
     return dict(
@@ -90,7 +91,7 @@ def access_values():
     )
 
 
-def access_parameter():
+def access_parameter() -> Entity:
     return entity(
         parameter_id("mission", "access"),
         "Parameter",
@@ -104,7 +105,7 @@ def access_parameter():
     )
 
 
-def input_entities(model=None):
+def input_entities(model: Model | None = None) -> list[Entity]:
     """Seed only at proposal time, or explicitly lift a legacy run's recorded inputs."""
     records = []
     historical = model is not None and any(e.kind == "AnalysisRun" for e in model.entities.values())
@@ -122,7 +123,7 @@ def input_entities(model=None):
         for tool, values in inputs(candidate).items():
             groups.append((candidate, tool, values, ["resources", "operations", "observation"]))
     for candidate, tool, values, refs in groups:
-        if historical:
+        if model is not None and historical:
             analysis = model.entities.get(f"{candidate}-{tool}-analysis")
             if not analysis or analysis.data.get("status") != "valid":
                 raise ValueError(
@@ -153,7 +154,7 @@ def input_entities(model=None):
     return records
 
 
-def delivery_parameters():
+def delivery_parameters() -> list[Entity]:
     return [
         entity(
             parameter_id(candidate, "delivery"),
@@ -177,7 +178,7 @@ def delivery_parameters():
     ]
 
 
-def read_inputs(model, candidate, tool):
+def read_inputs(model: Model, candidate: str, tool: str) -> Payload:
     parameter = model.entities.get(parameter_id(candidate, tool))
     if not parameter or parameter.kind != "Parameter" or parameter.state != "accepted":
         raise ValueError(f"Missing or unreviewed input group: {candidate} / {tool}")
@@ -186,7 +187,7 @@ def read_inputs(model, candidate, tool):
     return validate_inputs(tool, parameter.data["inputs"])
 
 
-def edited_entity(prior, changes: EditChanges):
+def edited_entity(prior: Entity, changes: EditChanges) -> Entity:
     allowed = {
         "Function": {"allocation_ids"},
         "Interface": {"data_contract"},

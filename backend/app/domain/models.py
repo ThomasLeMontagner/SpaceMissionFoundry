@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Literal, Self
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.contracts import Payload
 
 
 def now() -> str:
@@ -69,32 +71,35 @@ class Relation(Strict):
     target: str
 
 
+EntityState = Literal[
+    "proposed",
+    "accepted",
+    "rejected",
+    "open",
+    "resolved",
+    "verified",
+    "closed",
+    "waived",
+    "stale",
+    "superseded",
+]
+
+
 class Entity(Strict):
     id: str = Field(default_factory=lambda: str(uuid4()))
     kind: Kind
     title: str = Field(min_length=1)
-    state: Literal[
-        "proposed",
-        "accepted",
-        "rejected",
-        "open",
-        "resolved",
-        "verified",
-        "closed",
-        "waived",
-        "stale",
-        "superseded",
-    ] = "accepted"
+    state: EntityState = "accepted"
     owner: str
     created_at: str = Field(default_factory=now)
     modified_at: str = Field(default_factory=now)
     revision: int = 0
     classification: Classification = Classification.ASSUMPTION
     relations: list[Relation] = Field(default_factory=list)
-    data: dict[str, Any] = Field(default_factory=dict)
+    data: Payload = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def required_fields(self):
+    def required_fields(self) -> Self:
         required = {
             "Requirement": ["rationale", "source", "level", "priority", "verification_method"],
             "Assumption": ["rationale", "impact", "confidence", "validation_plan"],
@@ -115,7 +120,7 @@ class Operation(Strict):
 
 
 class Proposal(Strict):
-    source_study: dict[str, Any] | None = None
+    source_study: Payload | None = None
     created_at: str = Field(default_factory=now)
     modified_at: str = Field(default_factory=now)
     revision: int = 0
@@ -135,7 +140,7 @@ class Proposal(Strict):
     status: Literal["submitted", "challenged", "accepted", "rejected", "superseded"] = "submitted"
 
     @model_validator(mode="after")
-    def identity(self):
+    def identity(self) -> Self:
         self.owner = self.agent
         return self
 

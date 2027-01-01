@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from pydantic import Field, StrictBool
 
-from app.domain.models import Classification, Entity, Relation, Strict, now
+from app.domain.models import Classification, Entity, EntityState, Model, Relation, Strict, now
 from app.domain.verification_assessment import assessment_id, is_assessment
 from app.domain.verification_planning import Description, Label
 
@@ -26,7 +26,7 @@ class FindingAction(Strict):
     confirm_waiver: StrictBool = False
 
 
-TRANSITIONS = {
+TRANSITIONS: dict[str, dict[str, EntityState]] = {
     "open": {"propose": "proposed", "reject": "rejected", "waive": "waived"},
     "proposed": {"return": "open", "resolve": "resolved", "waive": "waived"},
     "resolved": {"verify": "verified", "reopen": "open"},
@@ -37,11 +37,11 @@ TRANSITIONS = {
 }
 
 
-def is_assessment_finding(item):
+def is_assessment_finding(item: Entity) -> bool:
     return item.kind == "ReviewFinding" and item.data.get("record_type") == "assessment_finding"
 
 
-def record(item, action, state, reason, revision):
+def record(item: Entity, action: str, state: EntityState, reason: str, revision: int) -> None:
     item.state = state
     item.data["history"].append(
         dict(action=action, state=state, reason=reason, revision=revision, actor="human", at=now())
@@ -52,7 +52,7 @@ def record(item, action, state, reason, revision):
     item.data["available_actions"] = actions
 
 
-def raise_finding(model, requirement_id, body):
+def raise_finding(model: Model, requirement_id: str, body: RaiseFinding) -> Entity:
     claim = model.entities.get(assessment_id(requirement_id))
     if not claim or not is_assessment(claim) or claim.state != "accepted":
         raise ValueError("Approve a current assessment before raising a finding")
@@ -88,7 +88,7 @@ def raise_finding(model, requirement_id, body):
     return item
 
 
-def apply_action(model, finding_id, body):
+def apply_action(model: Model, finding_id: str, body: FindingAction) -> None:
     item = model.entities.get(finding_id)
     if not item or not is_assessment_finding(item):
         raise ValueError("Only owner-raised assessment findings can be managed here")

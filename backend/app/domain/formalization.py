@@ -1,10 +1,11 @@
 """Owner-assessed criterion scope, bound to the exact reviewed statement and rule."""
 
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import Field, field_validator, model_validator
 
-from app.domain.models import Strict
+from app.contracts import Payload
+from app.domain.models import Entity, Strict
 from app.domain.requirement_checks import Criterion
 
 
@@ -18,26 +19,26 @@ class Formalization(Strict):
 
     @field_validator("basis")
     @classmethod
-    def basis_nonblank(cls, value):
+    def basis_nonblank(cls, value: str) -> str:
         if len(value.strip()) < 3:
             raise ValueError("Explain why this metric applies and what remains unresolved")
         return value.strip()
 
     @field_validator("open_questions")
     @classmethod
-    def questions(cls, values):
+    def questions(cls, values: list[str]) -> list[str]:
         if any(not v.strip() or len(v) > 1000 for v in values):
             raise ValueError("Questions must be nonblank and at most 1,000 characters")
         return list(dict.fromkeys(v.strip() for v in values))
 
     @model_validator(mode="after")
-    def full_scope(self):
+    def full_scope(self) -> Self:
         if self.coverage == "full" and (self.criterion is None or self.open_questions):
             raise ValueError("Full coverage requires a criterion and no unresolved questions")
         return self
 
 
-def apply_scope(requirement, result):
+def apply_scope(requirement: Entity, result: Payload) -> None:
     raw = requirement.data.get("formalization")
     if raw is None:
         result["criterion_coverage"] = "legacy_unassessed"
