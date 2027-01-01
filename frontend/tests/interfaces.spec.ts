@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 test("review an interface contract, expose stale checks, block mismatch and correct compatible units", async ({
@@ -101,6 +102,24 @@ test("review an interface contract, expose stale checks, block mismatch and corr
     .click();
   await expect(checks.getByText(/rate: pass/)).toBeVisible();
   await expect(checks.getByText(/protocol: pass/)).toBeVisible();
+  await checks.getByRole("button", { name: "Preview ICD" }).click();
+  const preview = page.frameLocator(
+    'iframe[title="Interface control document preview"]',
+  );
+  await expect(
+    preview.getByRole("heading", { name: "Recorded consistency · pass" }),
+  ).toBeVisible();
+  await expect(
+    preview.getByText("20000 kbit/s", { exact: true }),
+  ).toBeVisible();
+  const file = page.waitForEvent("download");
+  await checks.getByRole("button", { name: "Download ICD (HTML)" }).click();
+  const icd = await file;
+  expect(icd.suggestedFilename()).toMatch(/^interface-control-r\d+\.html$/);
+  const html = await readFile(await icd.path(), "utf8");
+  expect(html).toContain(name);
+  expect(html).toContain("Recorded consistency · pass");
+  await checks.getByRole("button", { name: "Hide preview" }).click();
   await page.screenshot({
     path: "test-results/interface-checks.png",
     fullPage: true,

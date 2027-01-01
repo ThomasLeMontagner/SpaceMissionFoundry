@@ -1,3 +1,4 @@
+import InterfaceDocument from "./InterfaceDocument";
 import type { Model } from "./types";
 
 export default function InterfaceChecks({
@@ -20,6 +21,15 @@ export default function InterfaceChecks({
         do not establish electrical, timing, packet-format, power or mechanical
         compatibility. Both reference candidates share these interfaces.
       </p>
+      {interfaces.some(
+        (i) => i.state === "accepted" || i.state === "stale",
+      ) && (
+        <InterfaceDocument
+          key={model.id + ":" + model.revision}
+          missionId={model.id}
+          revision={model.revision}
+        />
+      )}
       {model.baseline && (
         <p>
           Reopen the baseline before editing a data contract. Existing baseline

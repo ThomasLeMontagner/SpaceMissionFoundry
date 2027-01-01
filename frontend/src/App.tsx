@@ -1312,6 +1312,23 @@ export default function App() {
                               Export {b.name} {f.toUpperCase()}
                             </button>
                           ))}
+                          <button
+                            className="secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              run(
+                                () =>
+                                  download(
+                                    `${base}/interface-control?baseline_id=${encodeURIComponent(b.id)}`,
+                                    "html",
+                                    `interface-control-r${b.revision}.html`,
+                                  ),
+                                "Baseline interface control document downloaded",
+                              )
+                            }
+                          >
+                            Download {b.name} ICD
+                          </button>
                         </div>
                       </div>
                     </div>

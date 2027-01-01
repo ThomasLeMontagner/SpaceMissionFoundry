@@ -1333,3 +1333,25 @@ footer span {
   outline: 3px solid #df9d2c;
   outline-offset: 3px;
 }
+
+.icd {
+  margin: 20px 0;
+  border: 1px solid #d5dee4;
+  border-radius: 6px;
+  padding: 18px;
+  background: #f6f9fa;
+}
+.icd h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.icd iframe {
+  display: block;
+  width: 100%;
+  height: clamp(360px, 65vh, 760px);
+  border: 1px solid #d5dee4;
+  margin-top: 16px;
+  background: white;
+}

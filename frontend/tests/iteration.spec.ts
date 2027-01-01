@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 
 test("edit duty cycle, correct downlink conflict, approve a second immutable baseline", async ({
@@ -137,6 +138,18 @@ test("edit duty cycle, correct downlink conflict, approve a second immutable bas
     .getByRole("button", { name: "Export Original duty baseline JSON" })
     .click();
   await download;
+  const icdFile = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download Original duty baseline ICD" })
+    .click();
+  const icd = await icdFile;
+  expect(icd.suggestedFilename()).toBe(
+    `interface-control-r${original.revision}.html`,
+  );
+  const html = await readFile(await icd.path(), "utf8");
+  expect(html).toContain(firstId);
+  expect(html).toContain("Original duty baseline");
+  expect(html).not.toContain("Revised duty baseline");
   const preserved = await (
     await request.get(
       `/api/missions/${m.id}/export/json?baseline_id=${firstId}`,
