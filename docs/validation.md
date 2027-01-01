@@ -1,5 +1,13 @@
 # Validation record — 2026-09-09
 
+## Interface control document — 2027-01-01
+
+- The targeted backend run covered document generation, interface checks, traceability and mission workflows. SQLite passed 30 tests and skipped the PostgreSQL trigger test. A temporary PostgreSQL 16 cluster migrated to head and passed all 31 tests. Both runs emitted the two existing test-client deprecation warnings.
+- The tests cover approved and pending changes, stale and incomplete records, unresolved components, multiple interfaces, rate precision, HTML escaping, authorization and cross-mission baseline rejection. The saved baseline document stayed identical after reopening the design.
+- All 74 frontend unit tests and all 27 Playwright workflows passed. The preview recovered from a failed request and closed on revision change. The browser checks exercised the preview, HTML download and retrieval of the original baseline after a second approval.
+- The production build, Prettier, Ruff and strict mypy checks passed. Chrome print emulation showed the synthetic single-interface draft within one A4 page at the configured margins. Long declarations and additional interfaces may span more pages.
+- Specification v0.36 clarifies MF-ARC-009. The matrix matches all 240 IDs in specification order. All 21 section totals and 442 links were checked.
+
 ## Requirement coverage — 2026-12-24
 
 - The full SQLite backend suite passed 355 tests with one PostgreSQL-only skip. Both backend runs emitted two existing test-client deprecation warnings.

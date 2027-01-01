@@ -38,6 +38,12 @@ To use a saved study result, open it under **Sensitivity analysis → Saved stud
 
 Open **Interfaces** to inspect declared sender/receiver compatibility. Select **Inspect or edit interface contract → Edit interface data contract**, declare each endpoint's protocol and peak-rate/capacity limits, then submit and approve the change. Recalculation runs automatically while the workflow is running; if paused, resume to refresh the checks. Blank values remain unverified. Failed or stale checks block concept selection and baseline approval; unknown checks remain outstanding in a conceptual baseline. Reopen a baseline before editing. Existing missions may initially show “Checks have not been recorded”; define and approve a contract to record checks, leaving unknown specifications blank. These checks cover declared data compatibility, not physical hardware verification; [scope and evidence](docs/architecture/interface-checks.md).
 
+### Generate an interface control document
+
+After approving the architecture, open **Interfaces → Preview ICD** to inspect the interface control document for the displayed revision. **Download ICD (HTML)** saves a self-contained draft. Open it in a browser to print or save as PDF. You can generate the draft before approving a baseline.
+
+The draft lists accepted interfaces, endpoint owners and revisions, exchanged items, constraints, declared protocols and rates, and the recorded check results. **Open review items** flags missing evidence, failures and stale inputs. Pending edits stay out of the document. For an older approved design, open **Baselines & replay**, choose **Load baseline history**, then use **Download … ICD** beside the saved baseline.
+
 ## Archive and restore saved missions
 
 Use **Archive** beside a saved mission, or **Archive mission** inside its workspace, and confirm the action. It disappears from the active list. Select **Show archived missions** and **Restore** to bring it back. Archiving keeps the mission's workflow, pending proposals, history and immutable baseline exports; it does not permanently delete any data. Archived missions cannot be edited until restored. Both actions are recorded in history.

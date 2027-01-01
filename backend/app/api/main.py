@@ -6,7 +6,7 @@ import sqlite3
 from collections.abc import AsyncIterator
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import Field
 from sqlalchemy.exc import OperationalError
 
@@ -24,6 +24,7 @@ from app.domain.verification_planning import PlanDraft, review_restored_plans
 from app.orchestration.scenario import BRIEF
 from app.persistence.store import Store
 from app.reports.export import csv_export, report
+from app.reports.interface_control import document as interface_document
 from app.services.collaboration import Clarification as CollaborationClarification
 from app.services.collaboration import Collaboration, stop_execution
 from app.services.collaboration import Recovery as CollaborationRecovery
@@ -194,22 +195,44 @@ def create_app(store: Store | None = None) -> FastAPI:
     def act_on_finding(id: str, finding_id: str, body: FindingAction) -> Model:
         return service.act_on_finding(id, finding_id, body)
 
-    def traceability_snapshot(id: str, revision: int | None) -> Model:
+    def mission_snapshot(id: str, revision: int | None) -> Model:
         return (
             store.get(id)
             if revision is None
             else Model.model_validate(store.revision(id, revision))
         )
 
+    @app.get("/api/missions/{id}/interface-control", response_class=HTMLResponse)
+    def interface_control(
+        id: str,
+        revision: int | None = Query(default=None, ge=0),
+        baseline_id: str | None = Query(default=None, min_length=1),
+    ) -> HTMLResponse:
+        if baseline_id is not None and revision is not None:
+            raise HTTPException(422, "Choose either a revision or a baseline")
+        snapshot = (
+            Model.model_validate(store.baseline(id, baseline_id))
+            if baseline_id is not None
+            else mission_snapshot(id, revision)
+        )
+        return HTMLResponse(
+            interface_document(snapshot),
+            headers={
+                "Content-Disposition": f'attachment; filename="interface-control-r{snapshot.revision}.html"',
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
     @app.get("/api/missions/{id}/traceability")
     def traceability(id: str, revision: int | None = Query(default=None, ge=0)) -> Payload:
-        return traceability_report(traceability_snapshot(id, revision))
+        return traceability_report(mission_snapshot(id, revision))
 
     @app.get("/api/missions/{id}/traceability/export/{format}")
     def export_traceability(
         id: str, format: str, revision: int | None = Query(default=None, ge=0)
     ) -> Response:
-        data = traceability_report(traceability_snapshot(id, revision))
+        data = traceability_report(mission_snapshot(id, revision))
         if format == "json":
             content, media = json.dumps(data, indent=2), "application/json"
         elif format == "csv":

@@ -23,15 +23,26 @@ export async function request(path: string, body?: unknown) {
   }
   return result.json();
 }
+export async function fetchExport(path: string) {
+  const res = await fetch("/api" + path, {
+    headers: ownerToken ? { Authorization: "Bearer " + ownerToken } : {},
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => null);
+    throw Error(
+      typeof error?.detail === "string"
+        ? error.detail
+        : "Export failed. Reload the mission and retry.",
+    );
+  }
+  return res;
+}
 export async function download(
   path: string,
   format: string,
   filename?: string,
 ) {
-  const res = await fetch("/api" + path, {
-    headers: ownerToken ? { Authorization: "Bearer " + ownerToken } : {},
-  });
-  if (!res.ok) throw Error("Export failed; create a baseline first.");
+  const res = await fetchExport(path);
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;

@@ -1,6 +1,6 @@
 # Requirements traceability
 
-This matrix covers all 240 requirements in [Mission Foundry v0.35](../mission-foundry-requirements.md). It describes the local wildfire CubeSat workflow, including revision-specific requirement coverage. See the [validation record](validation.md) for executed tests and their limits.
+This matrix covers all 240 requirements in [Mission Foundry v0.36](../mission-foundry-requirements.md). It describes the local wildfire CubeSat workflow, including revision-specific requirement coverage and draft interface control documents. See the [validation record](validation.md) for executed tests and their limits.
 
 - **Implemented** means the reference workflow supports the stated behavior.
 - **Partial** means part of the requirement is available. The row identifies the remaining gap.
@@ -16,7 +16,7 @@ Each requirement counts once, regardless of priority or effort. Evidence links p
 | [7.2 Agent definition and orchestration](#72-agent-definition-and-orchestration) | 6 | 7 | 2 | 15 |
 | [7.3 Shared engineering model](#73-shared-engineering-model) | 7 | 2 | 2 | 11 |
 | [7.4 Requirements engineering](#74-requirements-engineering) | 34 | 2 | 0 | 36 |
-| [7.5 Architecture and interfaces](#75-architecture-and-interfaces) | 9 | 5 | 1 | 15 |
+| [7.5 Architecture and interfaces](#75-architecture-and-interfaces) | 10 | 5 | 0 | 15 |
 | [7.6 Engineering analyses and budgets](#76-engineering-analyses-and-budgets) | 25 | 4 | 1 | 30 |
 | [7.7 Evidence, assumptions, and claims](#77-evidence-assumptions-and-claims) | 6 | 6 | 0 | 12 |
 | [7.8 Trade studies and decisions](#78-trade-studies-and-decisions) | 3 | 4 | 1 | 8 |
@@ -33,7 +33,7 @@ Each requirement counts once, regardless of priority or effort. Evidence links p
 | [8.5 Explainability and usability](#85-explainability-and-usability) | 3 | 1 | 0 | 4 |
 | [8.6 Maintainability and extensibility](#86-maintainability-and-extensibility) | 1 | 3 | 0 | 4 |
 | [8.7 Observability and cost control](#87-observability-and-cost-control) | 0 | 4 | 0 | 4 |
-| **Total** | **145** | **82** | **13** | **240** |
+| **Total** | **146** | **82** | **12** | **240** |
 
 ## 7.1 Mission definition
 
@@ -140,7 +140,7 @@ Each requirement counts once, regardless of priority or effort. Evidence links p
 | MF-ARC-006 | Implemented | The scripted Systems proposal offers wide-area S-band and event-selective X-band concepts before selection. | [Scenario](../backend/app/orchestration/scenario.py) · [Browser](../frontend/tests/workflow.spec.ts) |
 | MF-ARC-007 | Implemented | Both candidates record assumption links, benefits, disadvantages, risks and cost estimates with candidate-specific budgets. | [Scenario](../backend/app/orchestration/scenario.py) · [Service](../backend/app/services/workflow.py) |
 | MF-ARC-008 | Partial | Linked object views use the same revision. Complete functional, physical and interface diagrams are unavailable. | [Allocations UI](../frontend/src/FunctionAllocation.tsx) · [Interfaces UI](../frontend/src/InterfaceChecks.tsx) |
-| MF-ARC-009 | Deferred | The concept report includes interface records. There is no dedicated interface control document. | [Exporter](../backend/app/reports/export.py) |
+| MF-ARC-009 | Implemented | Printable HTML drafts show accepted declarations, endpoint revisions, recorded checks and review items. Owners can preview the displayed revision and download it or a saved baseline. | [Exporter](../backend/app/reports/interface_control.py) · [Tests](../backend/tests/test_interface_control.py) · [Preview](../frontend/tests/interfaces.spec.ts) · [Baseline history](../frontend/tests/iteration.spec.ts) |
 | MF-ARC-010 | Implemented | Reviewed data contracts validate sender and receiver roles, optional protocols and rates with compatible units. | [Model](../backend/app/domain/interfaces.py) · [Tests](../backend/tests/test_interface_checks.py) |
 | MF-ARC-011 | Implemented | Recorded checks include endpoint validity, declared inputs, revision evidence and reasons for pass, fail, stale or unverified results. | [Service](../backend/app/services/interface_checks.py) · [Tests](../backend/tests/test_interface_checks.py) |
 | MF-ARC-012 | Implemented | Contract changes invalidate results. Failed or stale checks block selection and approval. Outstanding interfaces are recorded at approval. | [Tests](../backend/tests/test_interface_checks.py) |
